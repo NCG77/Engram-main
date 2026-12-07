@@ -1,26 +1,28 @@
 # 🧠 Engram
 
-Engram is a personalized AI-powered chat application that reflects your personality by analyzing diary entries. It consists of a React frontend and a Node.js backend and uses Groq's LLaMA 3 for generating intelligent, personalized conversations.
+Engram is a personalized AI-powered companion and journaling application that builds a digital reflection of your personality by analyzing diary entries using the OCEAN framework. It consists of a React + Vite frontend (`engram-complete/`) and a Node.js + Express backend (`Backend/`).
 
 ---
 
 ## 🚀 Features
 
-- 🔐 User authentication (Sign Up / Sign In)
-- 🧬 Personality extraction from diary entries
-- 💬 AI-powered chat with Groq’s LLaMA 3
-- 🌐 Secure token handling
-- 📦 Unified startup using one command
+- 🔐 User authentication (Sign Up, Sign In, Forgot/Reset Password via JWT)
+- 📓 Private diary journaling (`/diary`) with OCEAN personality trait extraction
+- 💬 AI-powered Replica chat (`/chat`) with memory grounding and response quality metrics
+- 🛡️ Legal & policy pages (`/privacy-policy`, `/terms-of-service`)
+- 📱 Responsive, mobile-safe UI with scoped component stylesheets and preloaded display typography
+- 📦 Unified local startup from the repository root using `concurrently`
 
 ---
 
 ## 🧑‍💻 Technologies Used
 
-- **Frontend**: React, Styled Components
-- **Backend**: Node.js, Express, JWT, Groq API
-- **AI Model**: LLaMA 3 via [Groq API](https://console.groq.com/)
-- **Storage**: localStorage (tokens), database for users/diaries
-- **Dev Tooling**: `concurrently`, `nodemon`
+- **Frontend**: React 18, Vite 5, React Router DOM v6, Tailwind CSS, Styled Components, component-scoped CSS
+- **Typography**: `Dune_Rise.ttf` (`CoolFont`, preloaded from `/fonts/Dune_Rise.ttf`), Google Fonts (`Lora`, `Plus Jakarta Sans`, `Inter`)
+- **Backend**: Node.js, Express, JWT (`jsonwebtoken`), MongoDB / Mongoose, Express Rate Limit
+- **AI & Vector Memory**: Groq API (model configurable via `GROQ_MODEL`, default `openai/gpt-oss-20b`), Pinecone (optional vector memory)
+- **Storage**: `localStorage` (`token`, `userName`) on client; MongoDB for users, diary entries, sessions, aura profiles, and evaluations
+- **Dev Tooling**: `concurrently`, `nodemon`, `eslint`
 
 ---
 
@@ -49,16 +51,24 @@ npm install        # frontend dependencies
 
 #### Backend (`Backend/.env`)
 
-```
-MONGO_URI=<YOUR-MONGO-URI>
-JWT_SECRET=<YOUR-JWT_SECRET>
-API=<YOUR-AI-API-KEY>
+See `Backend/.env.example`:
+
+```env
+MONGO_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/engram
+JWT_SECRET=your_super_secret_jwt_key_here_for_local_dev
+API=your_groq_api_key_here          # or GROQ_API_KEY
+PORT=5000
+
+# Optional
+PINECONE_API_KEY=your_pinecone_api_key_here
+FRONTEND_URL=http://localhost:5173
+GROQ_MODEL=openai/gpt-oss-20b
 ```
 
 #### Frontend (`engram-complete/.env`)
 
-```
-VITE_API_KEY=<Your-AI-API-KEY>
+```env
+VITE_REACT_APP_BACKEND_BASEURL=http://localhost:5000
 ```
 
 ---
@@ -71,18 +81,16 @@ From the root directory:
 npm run start
 ```
 
-This will:
+This runs both servers concurrently:
 
-- Start the **backend** using `nodemon` (on port 5000)
-- Start the **frontend** using `npm start` (on port 3000)
-
-> 💡 Make sure both `Backend` and `engram-complete` have valid `start` scripts in their `package.json`.
+- **Backend** (`Backend/`): Express server via `nodemon index.js` on port `5000` (`http://localhost:5000`)
+- **Frontend** (`engram-complete/`): Vite dev server via `vite` on port `5173` (`http://localhost:5173`)
 
 ---
 
 ## 📌 Available Scripts
 
-In the project root:
+In the project root (`package.json`):
 
 ```json
 "scripts": {
@@ -92,21 +100,56 @@ In the project root:
 }
 ```
 
+In `engram-complete/package.json`:
+
+- `npm start` — Starts the Vite dev server (`http://localhost:5173`)
+- `npm run build` — Builds the production bundle (`dist/`)
+- `npm run lint` — Runs ESLint on `.js` and `.jsx` files (`--max-warnings 0`)
+- `npm run preview` — Previews the production build locally
+
 ---
 
-## 💭 How It Works
+## 🗺️ Routes & API Overview
 
-1. User signs up or logs in.
-2. Diary entries (future feature) are used to extract a personality.
-3. Chat requests are sent to the backend, which generates LLaMA 3 prompts based on that personality.
-4. LLaMA 3 replies through the Groq API, creating personalized conversations.
+### Frontend Routes (`engram-complete/src/App.jsx`)
+
+| Route | Access | Component |
+| :--- | :--- | :--- |
+| `/` | Guest only (redirects to `/new_page` when authenticated) | `LandingPage` |
+| `/auth` | Guest only (redirects to `/new_page` when authenticated) | `Auth` |
+| `/forgot-password` | Guest only (redirects to `/new_page` when authenticated) | `ForgotPassword` |
+| `/reset-password` | Public | `ResetPassword` |
+| `/new_page` | Protected (redirects to `/` when unauthenticated) | `NewPage` (Workspace hub) |
+| `/chat` | Protected (redirects to `/` when unauthenticated) | `ChatInterface` (Replica) |
+| `/diary` | Protected (redirects to `/` when unauthenticated) | `DiaryApp` (Journal) |
+| `/privacy-policy` | Public | `PrivacyPolicy` |
+| `/terms-of-service` | Public | `TermsOfService` |
+
+### Backend API Prefixes (`Backend/index.js`)
+
+- `GET /` — Health check (`{ "message": "Engram API is running successfully! 🚀" }`)
+- `/api/users` — Registration, login, and password reset
+- `/api/diary` — Diary CRUD operations
+- `/api/aura` — Personality/aura profile updates and queries
+- `/api/chat` — AI companion conversation endpoints
+- `/api/sessions` — Chat session management
+- `/api/reviews` — User feedback on replies
+- `/api/accuracy` — Twin quality and evaluation metrics
+
+---
+
+## 🎨 Fonts & Styling
+
+- **`engram-complete/index.html`** preloads `/fonts/Dune_Rise.ttf` (`engram-complete/public/fonts/Dune_Rise.ttf`) and loads `Lora` and `Plus Jakarta Sans` from Google Fonts.
+- Component stylesheets are scoped to their containers (`LandingPage.css`, `new_page.css`, `Policies.css`, `auth/styles.css`) to avoid cross-route style leakage, with responsive breakpoints for tablet and mobile viewports.
 
 ---
 
 ## 🐛 Troubleshooting
 
-- **Port in use (EADDRINUSE)**: Make sure port 5000 (backend) isn't already occupied.
-- **Frontend script missing**: Ensure `"start"` exists in `engram-complete/package.json`.
+- **Port in use (`EADDRINUSE`)**: Ensure port `5000` (backend) and port `5173` (Vite frontend) are free.
+- **CORS errors**: Confirm `FRONTEND_URL` in `Backend/.env` matches your frontend origin (`http://localhost:5173` and `http://localhost:3000` are allowed by default).
+- **Frontend API requests failing**: Ensure `VITE_REACT_APP_BACKEND_BASEURL` is set in `engram-complete/.env` (without a trailing slash).
 
 ## 📄 License
 The project comes under MIT License.
