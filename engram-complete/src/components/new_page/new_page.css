@@ -26,7 +26,7 @@
 
 .new-page-container {
   min-height: 100vh;
-  width: 100vw;
+  width: 100%;
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -412,8 +412,63 @@
 }
 
 @media (max-width: 540px) {
+  .new-page-nav {
+    padding: 0.9rem 1rem;
+  }
+
+  .new-page-logo {
+    font-size: 1.15rem;
+  }
+
+  .new-page-nav-right {
+    gap: 0.65rem;
+  }
+
+  .user-pill {
+    padding: 0.3rem 0.65rem;
+    font-size: 0.78rem;
+    max-width: 130px;
+  }
+
+  .user-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nav-logout-btn {
+    padding: 0.4rem 0.85rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
   .nav-secondary-btn {
     display: none;
+  }
+
+  .hero-header {
+    margin-bottom: 2.25rem;
+  }
+
+  .hero-title {
+    font-size: 1.9rem;
+  }
+
+  .hero-subtitle {
+    font-size: 0.95rem;
+  }
+
+  .workspace-card {
+    padding: 1.5rem;
+    border-radius: 16px;
+  }
+
+  .card-top {
+    margin-bottom: 1.25rem;
+  }
+
+  .card-title {
+    font-size: 1.5rem;
   }
 
   .trust-indicator-bar {
@@ -421,6 +476,7 @@
     gap: 0.6rem;
     border-radius: 16px;
     padding: 1rem;
+    width: 100%;
   }
 
   .trust-divider {

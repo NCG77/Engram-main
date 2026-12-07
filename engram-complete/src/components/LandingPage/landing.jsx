@@ -6,6 +6,16 @@ import diary from "./assets/Diary.jpg";
 import review from "./assets/review.jpg";
 import OCEAN from "./assets/OCEAN.jpg";
 
+/**
+ * Public landing page for Engram.
+ *
+ * Resets any leaked theme classes or body styles on mount, renders the sticky
+ * navigation header, hero section with the full-bleed `hero-hands-stage`
+ * illustration, three-step OCEAN process overview, interactive FAQ accordion,
+ * and footer links to `/auth`, `/new_page`, `/privacy-policy`, and `/terms-of-service`.
+ *
+ * @returns {JSX.Element} The rendered landing page.
+ */
 export default function LandingPage() {
   const navigate = useNavigate();
   const [activeQuestion, setActiveQuestion] = useState(null);
@@ -130,17 +140,22 @@ export default function LandingPage() {
         </nav>
       </header>
 
-      <div className="background-patterns" aria-hidden="true">
-        <img src={heroHands} alt="" className="pattern-image" decoding="async" fetchPriority="high" />
-      </div>
-
       <main className="main-content">
         <p className="hero-text-top">
           Create a personalized AI companion that authentically captures your
           unique identity, cognitive architecture, and intellectual essence.
         </p>
         <h1 className="headline">Engram</h1>
-        <div className="hero-hands-spacer" aria-hidden="true" />
+        <div className="hero-hands-stage" aria-hidden="true">
+          <img
+            src={heroHands}
+            alt=""
+            className="pattern-image"
+            loading="eager"
+            decoding="sync"
+            fetchPriority="high"
+          />
+        </div>
         <div className="hero-actions">
           <button
             className="cta-button cta-primary"

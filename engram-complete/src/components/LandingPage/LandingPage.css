@@ -38,6 +38,8 @@ body {
 
 .main-container {
   height: auto;
+  width: 100%;
+  overflow-x: hidden;
   position: relative;
   font-family: var(--font-claude-sans);
 }
@@ -55,8 +57,7 @@ body {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-  animation: fadeInDown 0.6s ease-out;
-  transition: all 0.3s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 /* Engram Logo (Keeps CoolFont specifically) */
@@ -141,51 +142,52 @@ body {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-/* Background Patterns */
-.background-patterns {
-  position: absolute;
-  top: 0;
-  left: 0;
+/* Full-bleed Hero Touching Hands Stage */
+.hero-hands-stage {
+  position: relative;
   width: 100vw;
   max-width: 100vw;
-  height: 740px;
-  z-index: 0;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  margin-top: clamp(0.75rem, 2.5vw, 1.75rem);
+  margin-bottom: clamp(1.5rem, 3.5vw, 2.5rem);
   display: flex;
   justify-content: center;
   align-items: center;
   overflow: hidden;
   pointer-events: none;
+  z-index: 1;
 }
 
 .pattern-image {
   width: 100vw;
-  max-width: 100vw;
+  max-width: none;
   min-width: 100vw;
-  height: auto;
+  height: clamp(190px, 26vw, 340px);
   object-fit: cover;
   object-position: center;
-  opacity: 0.85;
+  opacity: 0.88;
   mix-blend-mode: multiply;
   pointer-events: none;
-  transform: translateY(90px);
   display: block;
 }
 
 @media (max-width: 768px) {
-  .background-patterns {
-    height: 520px;
+  .hero-hands-stage {
+    margin-top: 1rem;
+    margin-bottom: 1.5rem;
   }
   .pattern-image {
-    width: 140vw;
-    min-width: 140vw;
+    width: 100vw;
+    min-width: 100vw;
     max-width: none;
-    transform: translateY(30px);
-  }
-  .hero-hands-spacer {
-    height: clamp(120px, 28vw, 190px);
+    height: clamp(140px, 34vw, 210px);
+    object-fit: cover;
+    object-position: center;
   }
   .main-content {
-    padding: 2.5rem 1rem 3.5rem;
+    padding: 2.25rem 1.25rem 3rem;
+    min-height: auto;
   }
 }
 
@@ -193,16 +195,15 @@ body {
 .main-content {
   max-width: 58rem;
   margin: 0 auto;
-  padding: 3.5rem 1.5rem 4rem;
+  padding: 3rem 1.5rem 4rem;
   text-align: center;
   position: relative;
   z-index: 5;
-  min-height: 70vh;
+  min-height: auto;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   align-items: center;
-  animation: fadeIn 0.8s ease-out;
 }
 
 .hero-eyebrow {
@@ -219,7 +220,6 @@ body {
   text-transform: uppercase;
   color: #52525b;
   margin-bottom: 2rem;
-  animation: slideUpFade 0.6s ease-out;
 }
 
 .eyebrow-dot {
@@ -240,13 +240,12 @@ body {
   max-width: 620px;
   font-weight: 400;
   letter-spacing: -0.01em;
-  animation: fadeInDown 0.6s ease-out;
 }
 
 /* Landing Page Engram Logo in Dune Font */
 .headline {
   font-family: var(--font-logo);
-  font-size: clamp(2.75rem, 6.5vw, 4.8rem);
+  font-size: clamp(2.5rem, 6.5vw, 4.8rem);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -254,14 +253,6 @@ body {
   margin: 0;
   color: #09090b;
   user-select: none;
-  animation: slideUpFade 0.6s ease-out;
-}
-
-/* Blank space below Engram logo for full-bleed touching hands to display clearly */
-.hero-hands-spacer {
-  width: 100%;
-  height: clamp(170px, 24vw, 270px);
-  pointer-events: none;
 }
 
 .hero-actions {
@@ -270,9 +261,6 @@ body {
   justify-content: center;
   gap: 1rem;
   flex-wrap: wrap;
-  animation: slideUpFade 0.6s ease-out 0.2s;
-  opacity: 0;
-  animation-fill-mode: forwards;
 }
 
 .cta-button {
@@ -335,7 +323,7 @@ body {
 }
 
 .section-two {
-  flex-direction: row-reverse;
+  flex-direction: row;
 }
 
 .section-three {
@@ -730,12 +718,12 @@ body {
 @media (max-width: 900px) {
   .concept-section {
     flex-direction: column;
-    padding: 3.5rem 1.5rem;
-    gap: 2.5rem;
+    padding: 3.25rem 1.5rem;
+    gap: 2.25rem;
   }
 
   .section-two {
-    flex-direction: column;
+    flex-direction: column-reverse;
   }
 
   .concept-cards,
@@ -746,7 +734,9 @@ body {
 
   .concept-card {
     max-width: 100%;
-    height: 340px;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    max-height: 340px;
   }
 
   .footer-container {
@@ -757,33 +747,160 @@ body {
   .footer-links {
     flex-direction: column;
     align-items: flex-start;
-    gap: 1rem;
+    gap: 0.85rem;
   }
 }
 
 @media (max-width: 640px) {
   .main-header {
-    padding: 1rem 1.25rem;
+    padding: 0.9rem 1.1rem;
+  }
+
+  .logo {
+    font-size: 1.18rem;
+    letter-spacing: 0.06em;
+  }
+
+  .navigation {
+    gap: 0.85rem;
   }
 
   .navigation .nav-item:not(.nav-signin) {
     display: none;
   }
 
+  .nav-signin {
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+
+  .nav-cta-btn {
+    padding: 0.45rem 0.95rem;
+    font-size: 0.84rem;
+    margin-left: 0;
+    white-space: nowrap;
+  }
+
   .main-content {
-    padding: 3.5rem 1rem 4rem;
+    padding: 2rem 1rem 2.75rem;
+  }
+
+  .hero-text-top {
+    font-size: 0.95rem;
+    line-height: 1.55;
+    margin-bottom: 1.1rem;
+    padding: 0 0.25rem;
   }
 
   .headline {
-    font-size: 2.85rem;
+    font-size: clamp(2.1rem, 11vw, 2.9rem);
+    letter-spacing: 0.08em;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+    width: 100%;
+    max-width: 340px;
+    gap: 0.75rem;
+  }
+
+  .hero-actions .cta-button {
+    width: 100%;
+    min-height: 48px;
+    padding: 0.8rem 1.5rem;
+    font-size: 0.96rem;
+  }
+
+  .concept-section {
+    padding: 2.5rem 1.25rem;
+    gap: 1.75rem;
+  }
+
+  .concept-card {
+    max-height: 280px;
+    border-radius: 14px;
+  }
+
+  .concept-number {
+    font-size: 0.78rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .concept-title {
+    font-size: 1.65rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .concept-description {
+    font-size: 0.96rem;
+    line-height: 1.65;
   }
 
   .final-cta-section {
-    padding: 3.5rem 1.25rem;
-    margin: 2rem 1rem;
+    padding: 3rem 1.25rem;
+    margin: 1.75rem 1rem;
+    border-radius: 18px;
+  }
+
+  .final-cta-title {
+    font-size: 1.75rem;
+  }
+
+  .final-cta-description {
+    font-size: 0.96rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .cta-button.cta-large {
+    width: 100%;
+    max-width: 320px;
+    padding: 0.95rem 1.5rem;
+    font-size: 1rem;
+  }
+
+  .faq-section {
+    padding: 3rem 1.25rem;
+  }
+
+  .faq-title {
+    font-size: 1.75rem;
+    margin-bottom: 2rem;
   }
 
   .faq-question {
-    font-size: 1rem;
+    font-size: 0.98rem;
+    line-height: 1.45;
+    padding: 1.15rem 0;
+    gap: 1rem;
+  }
+
+  .ans-text {
+    font-size: 0.94rem;
+    line-height: 1.65;
+  }
+
+  .footer {
+    padding: 3rem 1.25rem 2rem;
+    margin-top: 2rem;
+  }
+
+  .footer-cta-col {
+    width: 100%;
+  }
+
+  .footer-cta {
+    width: 100%;
+    max-width: 320px;
+    text-align: center;
+    padding: 0.8rem 1.5rem;
+  }
+
+  .footer-link-btn {
+    min-height: 38px;
+  }
+
+  .footer-bottom {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
   }
 }

@@ -1,5 +1,19 @@
 /* Policies Styling: Privacy Policy & Terms of Service */
 
+@font-face {
+  font-family: "CoolFont";
+  src: url("../LandingPage/assets/Dune_Rise.ttf") format("truetype"),
+       url("/fonts/Dune_Rise.ttf") format("truetype");
+  font-display: swap;
+}
+
+.policy-page-container,
+.policy-page-container *,
+.policy-page-container *::before,
+.policy-page-container *::after {
+  box-sizing: border-box;
+}
+
 .policy-page-container {
   min-height: 100vh;
   display: flex;
@@ -11,6 +25,8 @@
   -moz-osx-font-smoothing: grayscale;
   position: relative;
   width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 /* Header */
@@ -294,17 +310,34 @@
 /* Mobile Responsiveness */
 @media (max-width: 768px) {
   .policy-header {
-    padding: 1rem 1.25rem;
+    padding: 0.95rem 1.15rem;
+  }
+  .policy-logo {
+    font-size: 1.15rem;
+  }
+  .policy-back-btn {
+    padding: 0.45rem 0.95rem;
+    font-size: 0.82rem;
+    white-space: nowrap;
   }
   .policy-main {
     margin: 2rem auto 4rem;
-    padding: 0 1.25rem;
+    padding: 0 1.15rem;
   }
   .policy-card {
-    padding: 1.5rem;
+    padding: 1.35rem;
+    border-radius: 14px;
+  }
+  .policy-section-header {
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+  }
+  .policy-section-title {
+    font-size: 1.2rem;
   }
   .policy-title {
-    font-size: 2.1rem;
+    font-size: 2rem;
   }
   .policy-footer-container {
     flex-direction: column;

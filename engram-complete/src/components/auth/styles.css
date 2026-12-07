@@ -23,21 +23,13 @@
   --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
-body,
-html {
-  margin: 0;
-  padding: 0;
-  height: 100%;
-  font-family: "Inter", sans-serif;
-  overflow-x: hidden;
-}
-
 .auth-page-wrapper {
   min-height: 100vh;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
+  font-family: "Inter", sans-serif;
   /* Cool gradient background */
   background:
     linear-gradient(135deg, rgba(25, 25, 25, 0.95), rgba(10, 10, 10, 0.9)),
@@ -316,7 +308,7 @@ input::placeholder {
   letter-spacing: -0.5px;
 }
 
-p {
+.overlay-panel p {
   font-size: 14px;
   font-weight: 400;
   color: rgba(255, 255, 255, 0.8);
@@ -391,13 +383,21 @@ p {
     min-height: 580px;
   }
 
+  .auth-container {
+    max-width: 500px;
+    min-height: auto;
+  }
+
   /* Hide overlay on mobile and switch to single panel view */
   .overlay-container {
     display: none;
   }
 
+  .panel,
   .sign-up-container,
   .sign-in-container {
+    position: relative;
+    height: auto;
     width: 100%;
     left: 0;
     padding: 0 30px;
@@ -446,7 +446,7 @@ p {
   }
 
   .auth-container {
-    min-height: 500px;
+    min-height: auto;
     border-radius: 16px;
   }
 
@@ -477,7 +477,7 @@ p {
 
 @media (max-width: 400px) {
   .auth-container {
-    min-height: 450px;
+    min-height: auto;
   }
 
   .sign-up-container,
