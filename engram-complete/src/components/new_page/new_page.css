@@ -17,7 +17,7 @@
   --np-border-hover: rgba(255, 255, 255, 0.35);
   --np-text-primary: #ffffff;
   --np-text-secondary: #a1a1aa;
-  --np-text-muted: #71717a;
+  --np-text-muted: var(--color-text-muted-dark);
 }
 
 * {
