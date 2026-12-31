@@ -3,7 +3,10 @@ const router = express.Router();
 const Review = require("../models/Review");
 const authenticateUser = require("../middleware/authmiddleware");
 const { recomputeAccuracy } = require("../controllers/accuracyservice");
-const { isValidObjectId } = require("../utils/date");
+const {
+  SESSION_NOT_FOUND_ERROR,
+  validateOwnedSessionId,
+} = require("../utils/sessionValidation");
 
 const REQUIRED_TRAITS = [
   "openness",
@@ -56,9 +59,14 @@ router.post("/", authenticateUser, async (req, res) => {
       });
     }
 
+    const sessionCheck = await validateOwnedSessionId(sessionId, req.userId);
+    if (!sessionCheck.valid) {
+      return res.status(404).json({ error: SESSION_NOT_FOUND_ERROR });
+    }
+
     const review = await Review.create({
       user: req.userId,
-      sessionId: sessionId && isValidObjectId(sessionId) ? sessionId : undefined,
+      sessionId: sessionCheck.sessionId,
       ratings: normalizedRatings,
       overallLikeness: likeness,
       thoughtsFeedback,
