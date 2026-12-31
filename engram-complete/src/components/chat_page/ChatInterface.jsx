@@ -502,12 +502,14 @@ const ChatInterface = () => {
       <aside className={`sidebar ${isSidebarOpen ? "open" : ""}`}>
         <div className="sidebar-header">
           <button
+            type="button"
             className="sidebar-back-btn"
             onClick={() => navigate("/new_page")}
             title="Back to Workspace"
             aria-label="Back to Workspace"
           >
             <svg
+              aria-hidden="true"
               width="15"
               height="15"
               viewBox="0 0 24 24"
@@ -523,10 +525,13 @@ const ChatInterface = () => {
           </button>
           <div className="sidebar-icons">
             <button
+              type="button"
               className="mobile-close-btn"
               onClick={() => setIsSidebarOpen(false)}
+              aria-label="Close sidebar"
             >
               <svg
+                aria-hidden="true"
                 width="18"
                 height="18"
                 viewBox="0 0 24 24"
@@ -540,6 +545,7 @@ const ChatInterface = () => {
             </button>
             <div className="desktop-icons">
               <svg
+                aria-hidden="true"
                 width="16"
                 height="16"
                 viewBox="0 0 24 24"
@@ -565,6 +571,7 @@ const ChatInterface = () => {
                 }}
               >
                 <svg
+                  aria-hidden="true"
                   width="14"
                   height="14"
                   viewBox="0 0 24 24"
@@ -600,6 +607,7 @@ const ChatInterface = () => {
                 }}
               >
                 <svg
+                  aria-hidden="true"
                   width="14"
                   height="14"
                   viewBox="0 0 24 24"
@@ -618,11 +626,16 @@ const ChatInterface = () => {
                 </div>
               </div>
               <button
+                type="button"
                 className="delete-session-btn"
                 onClick={(e) => deleteConversation(e, session._id)}
                 title="Delete Chat"
+                aria-label={
+                  session.title ? `Delete chat: ${session.title}` : "Delete chat"
+                }
               >
                 <svg
+                  aria-hidden="true"
                   width="14"
                   height="14"
                   viewBox="0 0 24 24"
@@ -639,7 +652,11 @@ const ChatInterface = () => {
             </div>
           ))}
 
-          <button className="new-chat-btn" onClick={startNewConversation}>
+          <button
+            type="button"
+            className="new-chat-btn"
+            onClick={startNewConversation}
+          >
             <span>+ New Conversation</span>
           </button>
         </div>
@@ -650,10 +667,13 @@ const ChatInterface = () => {
         <header className="top-bar">
           <div className="top-bar-left">
             <button
+              type="button"
               className="hamburger-btn icon-btn"
               onClick={() => setIsSidebarOpen(true)}
+              aria-label="Open sidebar"
             >
               <svg
+                aria-hidden="true"
                 width="20"
                 height="20"
                 viewBox="0 0 24 24"
@@ -678,24 +698,30 @@ const ChatInterface = () => {
           <div className="top-bar-right ">
             <div className="twin-quality-wrap">
               <button
+                type="button"
                 className={`twin-quality-btn ${showAccuracy ? "open" : ""}`}
                 onClick={() => setShowAccuracy((open) => !open)}
                 title="How well this twin matches you"
+                aria-expanded={showAccuracy}
+                aria-controls={showAccuracy ? "twin-quality-panel" : undefined}
               >
                 Twin {(Number(accuracy.overallScore) || 0).toFixed(0)}%
               </button>
               {showAccuracy && (
-                <div className="twin-quality-panel">
+                <div id="twin-quality-panel" className="twin-quality-panel">
                   <AccuracyBreakdown accuracy={accuracy} />
                 </div>
               )}
             </div>
             <button
+              type="button"
               className="diary-btn"
               onClick={() => navigate("/diary")}
               title="Head to Diary"
+              aria-label="Diary"
             >
               <svg
+                aria-hidden="true"
                 width="16"
                 height="16"
                 viewBox="0 0 24 24"
@@ -711,12 +737,17 @@ const ChatInterface = () => {
               <span>Diary</span>
             </button>
             <button
+              type="button"
               className="icon-btn"
               onClick={toggleTheme}
               title="Toggle Theme"
+              aria-label={
+                isDarkMode ? "Switch to light theme" : "Switch to dark theme"
+              }
             >
               {isDarkMode ? (
                 <svg
+                  aria-hidden="true"
                   width="18"
                   height="18"
                   viewBox="0 0 24 24"
@@ -736,6 +767,7 @@ const ChatInterface = () => {
                 </svg>
               ) : (
                 <svg
+                  aria-hidden="true"
                   width="18"
                   height="18"
                   viewBox="0 0 24 24"
@@ -819,11 +851,15 @@ const ChatInterface = () => {
                   {message.role === "assistant" && (
                     <div className="message-actions">
                       <button
+                        type="button"
                         className={`action-icon ${message.ratedLikeness >= 7 ? "active-up" : ""}`}
                         title="This sounded like me"
+                        aria-label="This sounded like me"
+                        aria-pressed={message.ratedLikeness >= 7}
                         onClick={() => rateLikeness(9, index)}
                       >
                         <svg
+                          aria-hidden="true"
                           width="14"
                           height="14"
                           viewBox="0 0 24 24"
@@ -838,11 +874,18 @@ const ChatInterface = () => {
                         </svg>
                       </button>
                       <button
+                        type="button"
                         className={`action-icon ${message.ratedLikeness != null && message.ratedLikeness <= 4 ? "active-down" : ""}`}
                         title="This did not sound like me"
+                        aria-label="This did not sound like me"
+                        aria-pressed={
+                          message.ratedLikeness != null &&
+                          message.ratedLikeness <= 4
+                        }
                         onClick={() => rateLikeness(2, index)}
                       >
                         <svg
+                          aria-hidden="true"
                           width="14"
                           height="14"
                           viewBox="0 0 24 24"
@@ -857,12 +900,19 @@ const ChatInterface = () => {
                         </svg>
                       </button>
                       <button
+                        type="button"
                         onClick={() => copyToClipboard(message.content, index)}
                         className="action-icon"
                         title="Copy text"
+                        aria-label={
+                          copiedIndex === index
+                            ? "Copied to clipboard"
+                            : "Copy text"
+                        }
                       >
                         {copiedIndex === index ? (
                           <svg
+                            aria-hidden="true"
                             width="14"
                             height="14"
                             viewBox="0 0 24 24"
@@ -876,6 +926,7 @@ const ChatInterface = () => {
                           </svg>
                         ) : (
                           <svg
+                            aria-hidden="true"
                             width="14"
                             height="14"
                             viewBox="0 0 24 24"
@@ -934,11 +985,14 @@ const ChatInterface = () => {
             />
             <div className="input-controls">
               <button
+                type="button"
                 onClick={sendMessage}
                 disabled={!input.trim() || loading}
                 className={`send-btn ${!input.trim() || loading ? "disabled" : ""}`}
+                aria-label="Send message"
               >
                 <svg
+                  aria-hidden="true"
                   width="16"
                   height="16"
                   viewBox="0 0 24 24"
