@@ -7,14 +7,12 @@ const ForgotPassword = () => {
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [resetUrl, setResetUrl] = useState("");
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage("");
     setMessageType("");
-    setResetUrl("");
 
     if (!email) {
       setMessage("Please enter your email.");
@@ -38,11 +36,8 @@ const ForgotPassword = () => {
         setMessageType("error");
         return;
       }
-      setMessage(data.message || "If an account exists, you can reset the password.");
+      setMessage(data.message || "If an account exists for that email, you can reset the password.");
       setMessageType("success");
-      if (data.resetUrl) {
-        setResetUrl(data.resetUrl);
-      }
     } catch (err) {
       console.error("Forgot password error:", err);
       setMessage("An error occurred. Please try again.");
@@ -60,7 +55,8 @@ const ForgotPassword = () => {
             {message && <div className={`message-box ${messageType}`}>{message}</div>}
             <h1 className="auth-title">Forgot password</h1>
             <p className="auth-copy">
-              Enter the email on your Engram account. We will open a one-hour reset link.
+              Enter the email on your Engram account. If an account exists, we will email you a
+              one-hour reset link. Check your inbox.
             </p>
             <div className="input-group">
               <input
@@ -79,22 +75,6 @@ const ForgotPassword = () => {
               {isSubmitting && <span className="btn-spinner" aria-hidden="true" />}
               {isSubmitting ? "Sending..." : "Send reset link"}
             </button>
-            {resetUrl && (
-              <button
-                type="button"
-                className="auth-btn"
-                onClick={() => {
-                  try {
-                    const url = new URL(resetUrl, window.location.origin);
-                    navigate(`${url.pathname}${url.search}`);
-                  } catch (err) {
-                    navigate("/reset-password");
-                  }
-                }}
-              >
-                Continue to reset
-              </button>
-            )}
             <div className="mobile-toggle">
               <p>Remembered it?</p>
               <Link to="/auth" className="toggle-link">
