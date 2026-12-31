@@ -5,6 +5,10 @@ const { callGroqChat } = require("../utils/Client");
 const { retrieveMemories } = require("../services/memoryService");
 const { evaluateTurn } = require("../services/personaEval");
 const { recomputeAccuracy } = require("./accuracyservice");
+const {
+  SESSION_NOT_FOUND_ERROR,
+  validateOwnedSessionId,
+} = require("../utils/sessionValidation");
 
 const ALLOWED_HISTORY_ROLES = new Set(["user", "assistant"]);
 const MAX_HISTORY = 8;
@@ -125,6 +129,12 @@ async function sendMessage(req, res) {
   }
 
   try {
+    const sessionCheck = await validateOwnedSessionId(sessionId, userId);
+    if (!sessionCheck.valid) {
+      return res.status(404).json({ error: SESSION_NOT_FOUND_ERROR });
+    }
+    const verifiedSessionId = sessionCheck.sessionId;
+
     const query = String(userMessage).slice(0, MAX_MESSAGE_LENGTH);
     const [auraDoc, userDoc, memories] = await Promise.all([
       Aura.findOne({ userId }),
@@ -160,7 +170,7 @@ async function sendMessage(req, res) {
     try {
       await TurnEval.create({
         userId,
-        sessionId: sessionId || undefined,
+        sessionId: verifiedSessionId,
         memoryGrounding: turnScores.memoryGrounding,
         inCharacter: turnScores.inCharacter,
         retrievedEntryIds: memories.map((memory) => memory.id),
