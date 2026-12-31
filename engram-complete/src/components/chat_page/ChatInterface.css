@@ -679,11 +679,19 @@
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
 }
 
+.input-box:focus-within:has(:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+  box-shadow:
+    0 0 0 var(--focus-ring-offset) var(--focus-ring-contrast),
+    0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
 .input-box textarea {
   width: 100%;
   background: transparent;
   border: none;
-  outline: none;
+  border-radius: 8px;
   color: var(--text-primary);
   font-family: inherit;
   font-size: 0.95rem;

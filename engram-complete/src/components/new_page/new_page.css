@@ -213,7 +213,7 @@
   text-decoration: none;
   color: inherit;
   display: block;
-  outline: none;
+  border-radius: 20px;
 }
 
 .workspace-card {
