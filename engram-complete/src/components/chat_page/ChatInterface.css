@@ -679,6 +679,17 @@
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
 }
 
+.chat-composer-field {
+  gap: 2px;
+}
+
+.chat-composer-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+}
+
 .input-box textarea {
   width: 100%;
   background: transparent;
@@ -689,7 +700,7 @@
   font-size: 0.95rem;
   resize: none;
   max-height: 150px;
-  padding: 8px 0;
+  padding: 4px 0 8px;
   line-height: 1.5;
 }
 

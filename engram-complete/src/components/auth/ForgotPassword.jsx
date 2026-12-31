@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import FormField from "../common/FormField";
 import "./styles.css";
 
 const ForgotPassword = () => {
@@ -62,14 +63,15 @@ const ForgotPassword = () => {
             <p className="auth-copy">
               Enter the email on your Engram account. We will open a one-hour reset link.
             </p>
-            <div className="input-group">
-              <input
-                type="email"
-                placeholder="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
+            <FormField
+              label="Email"
+              type="email"
+              placeholder="Email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              wrapperClassName="input-group"
+            />
             <button
               type="submit"
               className={`auth-btn ${isSubmitting ? "loading" : ""}`}

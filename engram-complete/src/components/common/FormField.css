@@ -1,0 +1,16 @@
+.form-field {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 6px;
+  text-align: left;
+}
+
+.form-field__label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: inherit;
+  cursor: pointer;
+}

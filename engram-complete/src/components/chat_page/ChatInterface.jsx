@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import FormField from "../common/FormField";
 import "./ChatInterface.css";
 
 const QUALITY_METRICS = [
@@ -925,12 +926,16 @@ const ChatInterface = () => {
 
         <div className="floating-input-wrapper">
           <div className="input-box">
-            <textarea
+            <FormField
+              as="textarea"
+              label="Message"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Enter a message..."
               rows="1"
               onKeyDown={handleKeyPress}
+              wrapperClassName="chat-composer-field"
+              labelClassName="chat-composer-label"
             />
             <div className="input-controls">
               <button

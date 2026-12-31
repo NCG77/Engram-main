@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import FormField from "../common/FormField";
 import "./styles.css";
 
 const Auth = () => {
@@ -108,30 +109,33 @@ const Auth = () => {
           <form onSubmit={handleSignUp}>
             {message && <div className={`message-box ${messageType}`}>{message}</div>}
             <h1 className="auth-title">Create Account</h1>
-            <div className="input-group">
-              <input
-                type="text"
-                placeholder="Name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </div>
-            <div className="input-group">
-              <input
-                type="email"
-                placeholder="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-            <div className="input-group">
-              <input
-                type="password"
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
+            <FormField
+              label="Name"
+              type="text"
+              placeholder="Name"
+              autoComplete="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              wrapperClassName="input-group"
+            />
+            <FormField
+              label="Email"
+              type="email"
+              placeholder="Email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              wrapperClassName="input-group"
+            />
+            <FormField
+              label="Password"
+              type="password"
+              placeholder="Password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              wrapperClassName="input-group"
+            />
             <button
               type="submit"
               className={`auth-btn ${isSigningUp ? "loading" : ""}`}
@@ -158,22 +162,24 @@ const Auth = () => {
           <form onSubmit={handleSignIn}>
             {message && <div className={`message-box ${messageType}`}>{message}</div>}
             <h1 className="auth-title">Sign In</h1>
-            <div className="input-group">
-              <input
-                type="email"
-                placeholder="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-            <div className="input-group">
-              <input
-                type="password"
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
+            <FormField
+              label="Email"
+              type="email"
+              placeholder="Email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              wrapperClassName="input-group"
+            />
+            <FormField
+              label="Password"
+              type="password"
+              placeholder="Password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              wrapperClassName="input-group"
+            />
             <Link to="/forgot-password" className="forgot-password">
               Forgot password?
             </Link>

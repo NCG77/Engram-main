@@ -273,7 +273,20 @@
   flex-direction: column;
   gap: 20px;
   position: relative;
-  padding: 20px;
+  padding: 52px 20px 20px;
+}
+
+.diary-form.dark-mode .form-field__label {
+  color: var(--dark-text);
+}
+
+.diary-form.light-mode .form-field__label {
+  color: var(--light-text);
+}
+
+.diary-content-field {
+  flex: 1;
+  min-height: 0;
 }
 
 .diary-title-input {
@@ -282,7 +295,6 @@
   border-radius: 8px;
   width: 100%;
   transition: all 0.3s ease;
-  margin-bottom: 20px;
   border: 1px solid;
   font-family: "Roboto Mono", monospace;
 }
@@ -305,10 +317,11 @@
   border-radius: 8px;
   width: 100%;
   flex: 1;
+  min-height: 0;
   resize: none;
   transition: all 0.3s ease;
   font-family: "Roboto Mono", monospace;
-  margin-bottom: 70px;
+  margin-bottom: 36px;
   border: 1px solid;
   line-height: 1.6;
 }

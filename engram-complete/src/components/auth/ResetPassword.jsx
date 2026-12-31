@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import FormField from "../common/FormField";
 import "./styles.css";
 
 const ResetPassword = () => {
@@ -71,22 +72,24 @@ const ResetPassword = () => {
             <p className="auth-copy">
               Choose a new password for your Engram account. This link expires in one hour.
             </p>
-            <div className="input-group">
-              <input
-                type="password"
-                placeholder="New password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-            <div className="input-group">
-              <input
-                type="password"
-                placeholder="Confirm password"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-              />
-            </div>
+            <FormField
+              label="New password"
+              type="password"
+              placeholder="New password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              wrapperClassName="input-group"
+            />
+            <FormField
+              label="Confirm password"
+              type="password"
+              placeholder="Confirm password"
+              autoComplete="new-password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              wrapperClassName="input-group"
+            />
             <button
               type="submit"
               className={`auth-btn ${isSubmitting ? "loading" : ""}`}
