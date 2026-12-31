@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import StatusMessage from "../a11y/StatusMessage";
 import "./styles.css";
 
 const ResetPassword = () => {
@@ -62,11 +63,11 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="auth-page-wrapper">
+    <main id="main-content" tabIndex={-1} className="auth-page-wrapper">
       <div className="auth-container auth-simple">
         <div className="panel auth-form-pane">
           <form onSubmit={handleSubmit}>
-            {message && <div className={`message-box ${messageType}`}>{message}</div>}
+            <StatusMessage message={message} type={messageType || "info"} />
             <h1 className="auth-title">Set a new password</h1>
             <p className="auth-copy">
               Choose a new password for your Engram account. This link expires in one hour.
@@ -108,7 +109,7 @@ const ResetPassword = () => {
         <div className="overlay-container">
           <div className="overlay">
             <div className="overlay-panel overlay-right">
-              <h1 className="overlay-title">Almost there</h1>
+              <h2 className="overlay-title">Almost there</h2>
               <p>After you save a new password, sign in and continue your diary.</p>
               <button className="auth-btn ghost" onClick={() => navigate("/auth")}>
                 Sign In
@@ -117,7 +118,7 @@ const ResetPassword = () => {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

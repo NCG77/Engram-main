@@ -367,7 +367,7 @@ const NewPage = () => {
       </header>
 
       {/* Main Content Area */}
-      <main className="new-page-content">
+      <main id="main-content" tabIndex={-1} className="new-page-content">
         <div className="hero-header">
           <h1 className="hero-title">
             {userName ? `Welcome back, ${userName}` : 'Store Your Digital Self Online'}

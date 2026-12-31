@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getDiaryEntries, createDiaryEntry } from "../../api/index";
+import StatusMessage from "../a11y/StatusMessage";
 
 const Moon = ({ size = 18 }) => (
   <svg
@@ -177,6 +178,7 @@ const DiaryForm = ({ onSave, selectedEntry, onBack, isDarkMode }) => {
       className={`diary-form ${isDarkMode ? "dark-mode" : "light-mode"}`}
       onSubmit={handleSubmit}
     >
+      <h1 className="diary-form-heading">New Diary Entry</h1>
       <input
         type="text"
         value={title}
@@ -215,7 +217,7 @@ const DiarySidebar = ({ entries, onSelectEntry, isDarkMode }) => {
     <div
       className={`diary-entries-list ${isDarkMode ? "dark-mode" : "light-mode"}`}
     >
-      <h1 className="entries-title">My Diary Entries</h1>
+      <h2 className="entries-title">My Diary Entries</h2>
 
       {entries.length === 0 ? (
         <p className="no-entries-message">No entries yet. Start writing!</p>
@@ -242,6 +244,8 @@ const DiaryApp = () => {
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [isSidebarVisible, setIsSidebarVisible] = useState(false);
   const [isMobileView, setIsMobileView] = useState(false);
+  const [statusMessage, setStatusMessage] = useState("");
+  const [statusType, setStatusType] = useState("info");
 
   useEffect(() => {
     const checkMobileView = () => {
@@ -265,24 +269,31 @@ const DiaryApp = () => {
       setIsDarkMode(true);
     }
 
+    let isMounted = true;
+    (async () => {
+      try {
+        const data = await getDiaryEntries();
+        if (isMounted) {
+          setEntries(data);
+        }
+      } catch (err) {
+        console.error("Failed to load diary entries", err);
+        if (isMounted) {
+          setStatusMessage(
+            "Could not load diary entries. Please make sure you're logged in.",
+          );
+          setStatusType("error");
+        }
+      }
+    })();
+
     return () => {
+      isMounted = false;
       document.body.classList.remove("dark-mode", "light-mode");
       document.body.removeAttribute("data-theme");
       document.body.style.backgroundColor = "";
       document.body.style.color = "";
     };
-
-    (async () => {
-      try {
-        const data = await getDiaryEntries();
-        setEntries(data);
-      } catch (err) {
-        console.error("Failed to load diary entries", err);
-        alert(
-          "Could not load diary entries. Please make sure you're logged in.",
-        );
-      }
-    })();
   }, []);
 
   const toggleTheme = () => {
@@ -299,11 +310,15 @@ const DiaryApp = () => {
   };
 
   const handleSaveEntry = async ({ title, content }) => {
+    setStatusMessage("");
+    setStatusType("info");
     try {
       const token = localStorage.getItem("token");
       const data = await createDiaryEntry({ title, content });
       setEntries([data.diaryEntry, ...entries]);
       setSelectedEntry(null);
+      setStatusMessage("Diary entry saved.");
+      setStatusType("success");
       if (isMobileView) {
         setIsSidebarVisible(false);
       }
@@ -320,7 +335,8 @@ const DiaryApp = () => {
       console.log("Updated aura/personality:", auraData.personality);
     } catch (err) {
       console.error("Failed to create entry or update aura", err);
-      alert("Something went wrong. Please try again.");
+      setStatusMessage("Something went wrong. Please try again.");
+      setStatusType("error");
     }
   };
 
@@ -358,7 +374,8 @@ const DiaryApp = () => {
 
       {isMobileView ? (
         <>
-          <div
+          <aside
+            aria-label="Diary entries"
             className={`diary-sidebar ${isSidebarVisible ? "visible" : "hidden"}`}
           >
             <DiarySidebar
@@ -366,37 +383,49 @@ const DiaryApp = () => {
               onSelectEntry={handleSelectEntry}
               isDarkMode={isDarkMode}
             />
-          </div>
+          </aside>
 
-          <div
+          <main
+            id="main-content"
+            tabIndex={-1}
             className={`diary-main-content ${!isSidebarVisible ? "visible" : "hidden"}`}
           >
+            <StatusMessage
+              message={statusMessage}
+              type={statusType}
+              className="diary-status-banner"
+            />
             <DiaryForm
               onSave={handleSaveEntry}
               selectedEntry={selectedEntry}
               onBack={handleBack}
               isDarkMode={isDarkMode}
             />
-          </div>
+          </main>
         </>
       ) : (
         <>
-          <div className="diary-sidebar">
+          <aside aria-label="Diary entries" className="diary-sidebar">
             <DiarySidebar
               entries={entries}
               onSelectEntry={handleSelectEntry}
               isDarkMode={isDarkMode}
             />
-          </div>
+          </aside>
 
-          <div className="diary-main-content">
+          <main id="main-content" tabIndex={-1} className="diary-main-content">
+            <StatusMessage
+              message={statusMessage}
+              type={statusType}
+              className="diary-status-banner"
+            />
             <DiaryForm
               onSave={handleSaveEntry}
               selectedEntry={selectedEntry}
               onBack={handleBack}
               isDarkMode={isDarkMode}
             />
-          </div>
+          </main>
         </>
       )}
     </div>

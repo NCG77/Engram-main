@@ -140,7 +140,7 @@ export default function LandingPage() {
         </nav>
       </header>
 
-      <main className="main-content">
+      <main id="main-content" tabIndex={-1} className="main-content">
         <p className="hero-text-top">
           Create a personalized AI companion that authentically captures your
           unique identity, cognitive architecture, and intellectual essence.
