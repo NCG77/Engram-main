@@ -10,6 +10,8 @@
   --font-logo: "CoolFont", -apple-system, sans-serif;
   --font-claude-serif: "Lora", "Source Serif 4", Georgia, Cambria, "Times New Roman", serif;
   --font-claude-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --color-text-muted-dark: #a1a1aa;
+  --color-text-muted-light: #52525b;
 }
 
 /* Base Mobile & Layout Optimizations */

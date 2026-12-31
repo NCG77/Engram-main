@@ -347,7 +347,7 @@ body {
   display: inline-block;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #71717a;
+  color: var(--color-text-muted-light);
   margin-bottom: 1rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -545,7 +545,7 @@ body {
 .faq-icon {
   font-size: 1.35rem;
   font-weight: 400;
-  color: #71717a;
+  color: var(--color-text-muted-light);
   transition: transform 0.25s ease, color 0.25s ease;
   flex-shrink: 0;
 }
@@ -668,7 +668,7 @@ body {
   border-top: 1px solid #27272a;
   text-align: center;
   font-size: 0.85rem;
-  color: #71717a;
+  color: var(--color-text-muted-dark);
 }
 
 /* Animations */

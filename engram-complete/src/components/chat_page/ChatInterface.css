@@ -16,7 +16,7 @@
 
   --text-primary: #e4e4e7;
   --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
+  --text-muted: var(--color-text-muted-dark);
 
   --accent-color: #2d5e56; /* Teal from the send button */
   --accent-hover: #3b7b70;
@@ -33,7 +33,7 @@
   --border-strong: #d4d4d8;
   --text-primary: #18181b;
   --text-secondary: #52525b;
-  --text-muted: #a1a1aa;
+  --text-muted: var(--color-text-muted-light);
 }
 
 /* Layout Structure */
