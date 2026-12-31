@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from "react";
 import './App.css';
 import { Routes, Route, Navigate } from "react-router-dom";
+import RouteA11yShell from "./components/a11y/RouteA11yShell";
 
 const Auth = lazy(() => import("./components/auth/Auth"));
 const ForgotPassword = lazy(() => import("./components/auth/ForgotPassword"));
@@ -13,7 +14,11 @@ const PrivacyPolicy = lazy(() => import("./components/policies/PrivacyPolicy"));
 const TermsOfService = lazy(() => import("./components/policies/TermsOfService"));
 
 const PageLoader = () => (
-  <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "var(--font-claude-sans, system-ui, sans-serif)", color: "#111" }}>
+  <div
+    role="status"
+    aria-live="polite"
+    style={{ minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "var(--font-claude-sans, system-ui, sans-serif)", color: "#111" }}
+  >
     Loading...
   </div>
 );
@@ -38,73 +43,75 @@ const GuestOnlyRoute = ({ children }) => {
 const App = () => {
   return (
     <div className="main-app-container">
-      <Suspense fallback={<PageLoader />}>
-        <Routes>
-          {/* Landing page: disabled if logged in -> goes to /new_page */}
-          <Route
-            path="/"
-            element={
-              <GuestOnlyRoute>
-                <LandingPage />
-              </GuestOnlyRoute>
-            }
-          />
-          <Route
-            path="/auth"
-            element={
-              <GuestOnlyRoute>
-                <Auth />
-              </GuestOnlyRoute>
-            }
-          />
-          <Route
-            path="/forgot-password"
-            element={
-              <GuestOnlyRoute>
-                <ForgotPassword />
-              </GuestOnlyRoute>
-            }
-          />
-          <Route path="/reset-password" element={<ResetPassword />} />
+      <RouteA11yShell>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            {/* Landing page: disabled if logged in -> goes to /new_page */}
+            <Route
+              path="/"
+              element={
+                <GuestOnlyRoute>
+                  <LandingPage />
+                </GuestOnlyRoute>
+              }
+            />
+            <Route
+              path="/auth"
+              element={
+                <GuestOnlyRoute>
+                  <Auth />
+                </GuestOnlyRoute>
+              }
+            />
+            <Route
+              path="/forgot-password"
+              element={
+                <GuestOnlyRoute>
+                  <ForgotPassword />
+                </GuestOnlyRoute>
+              }
+            />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
-          {/* Workspace & apps: disabled if logged out -> goes to / */}
-          <Route
-            path="/new_page"
-            element={
-              <ProtectedRoute>
-                <NewPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/chat"
-            element={
-              <ProtectedRoute>
-                <ChatInterface />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/diary"
-            element={
-              <ProtectedRoute>
-                <DiaryApp />
-              </ProtectedRoute>
-            }
-          />
+            {/* Workspace & apps: disabled if logged out -> goes to / */}
+            <Route
+              path="/new_page"
+              element={
+                <ProtectedRoute>
+                  <NewPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/chat"
+              element={
+                <ProtectedRoute>
+                  <ChatInterface />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/diary"
+              element={
+                <ProtectedRoute>
+                  <DiaryApp />
+                </ProtectedRoute>
+              }
+            />
 
-          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-          <Route path="/terms-of-service" element={<TermsOfService />} />
+            <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+            <Route path="/terms-of-service" element={<TermsOfService />} />
 
-          {/* Catch-all: take user to /new_page if logged in, or / if logged out */}
-          <Route
-            path="*"
-            element={
-              <Navigate to={isAuthenticated() ? "/new_page" : "/"} replace />
-            }
-          />
-        </Routes>
-      </Suspense>
+            {/* Catch-all: take user to /new_page if logged in, or / if logged out */}
+            <Route
+              path="*"
+              element={
+                <Navigate to={isAuthenticated() ? "/new_page" : "/"} replace />
+              }
+            />
+          </Routes>
+        </Suspense>
+      </RouteA11yShell>
     </div>
   );
 };

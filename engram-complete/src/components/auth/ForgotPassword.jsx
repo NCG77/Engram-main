@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import StatusMessage from "../a11y/StatusMessage";
 import "./styles.css";
 
 const ForgotPassword = () => {
@@ -53,11 +54,11 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="auth-page-wrapper">
+    <main id="main-content" tabIndex={-1} className="auth-page-wrapper">
       <div className="auth-container auth-simple">
         <div className="panel auth-form-pane">
           <form onSubmit={handleSubmit}>
-            {message && <div className={`message-box ${messageType}`}>{message}</div>}
+            <StatusMessage message={message} type={messageType || "info"} />
             <h1 className="auth-title">Forgot password</h1>
             <p className="auth-copy">
               Enter the email on your Engram account. We will open a one-hour reset link.
@@ -107,7 +108,7 @@ const ForgotPassword = () => {
         <div className="overlay-container">
           <div className="overlay">
             <div className="overlay-panel overlay-right">
-              <h1 className="overlay-title">Welcome back</h1>
+              <h2 className="overlay-title">Welcome back</h2>
               <p>If you remember your password, sign in and keep going.</p>
               <button className="auth-btn ghost" onClick={() => navigate("/auth")}>
                 Sign In
@@ -116,7 +117,7 @@ const ForgotPassword = () => {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

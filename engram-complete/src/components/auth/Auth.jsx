@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import StatusMessage from "../a11y/StatusMessage";
 import "./styles.css";
 
 const Auth = () => {
@@ -102,12 +103,19 @@ const Auth = () => {
   };
 
   return (
-    <div className="auth-page-wrapper">
+    <main id="main-content" tabIndex={-1} className="auth-page-wrapper">
       <div className="auth-container">
         <div className={`panel sign-up-container ${!signIn ? "active" : ""}`}>
           <form onSubmit={handleSignUp}>
-            {message && <div className={`message-box ${messageType}`}>{message}</div>}
-            <h1 className="auth-title">Create Account</h1>
+            <StatusMessage
+              message={!signIn ? message : ""}
+              type={!signIn ? messageType || "info" : "info"}
+            />
+            {!signIn ? (
+              <h1 className="auth-title">Create Account</h1>
+            ) : (
+              <h2 className="auth-title">Create Account</h2>
+            )}
             <div className="input-group">
               <input
                 type="text"
@@ -156,8 +164,15 @@ const Auth = () => {
 
         <div className={`panel sign-in-container ${signIn ? "active" : ""}`}>
           <form onSubmit={handleSignIn}>
-            {message && <div className={`message-box ${messageType}`}>{message}</div>}
-            <h1 className="auth-title">Sign In</h1>
+            <StatusMessage
+              message={signIn ? message : ""}
+              type={signIn ? messageType || "info" : "info"}
+            />
+            {signIn ? (
+              <h1 className="auth-title">Sign In</h1>
+            ) : (
+              <h2 className="auth-title">Sign In</h2>
+            )}
             <div className="input-group">
               <input
                 type="email"
@@ -202,7 +217,7 @@ const Auth = () => {
         <div className={`overlay-container ${!signIn ? "right-panel-active" : ""}`}>
           <div className="overlay">
             <div className="overlay-panel overlay-left">
-              <h1 className="overlay-title">Hello!</h1>
+              <h2 className="overlay-title">Hello!</h2>
               <p>Enter your details and start your journey with Engram</p>
               <button
                 className="auth-btn ghost"
@@ -213,7 +228,7 @@ const Auth = () => {
             </div>
 
             <div className="overlay-panel overlay-right">
-              <h1 className="overlay-title">Welcome Back</h1>
+              <h2 className="overlay-title">Welcome Back</h2>
               <p>Access your Engram account and continue your journey</p>
               <button
                 className="auth-btn ghost"
@@ -225,7 +240,7 @@ const Auth = () => {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

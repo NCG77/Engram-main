@@ -53,7 +53,7 @@ const PrivacyPolicy = () => {
         </button>
       </header>
 
-      <main className="policy-main">
+      <main id="main-content" tabIndex={-1} className="policy-main">
         <div className="policy-hero">
           <span className="policy-badge">Legal & Security</span>
           <h1 className="policy-title">Privacy Policy</h1>

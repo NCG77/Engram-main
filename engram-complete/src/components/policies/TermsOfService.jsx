@@ -53,7 +53,7 @@ const TermsOfService = () => {
         </button>
       </header>
 
-      <main className="policy-main">
+      <main id="main-content" tabIndex={-1} className="policy-main">
         <div className="policy-hero">
           <span className="policy-badge">Terms & Conditions</span>
           <h1 className="policy-title">Terms of Service</h1>

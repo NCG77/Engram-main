@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import StatusMessage from "../a11y/StatusMessage";
 import "./ChatInterface.css";
 
 const QUALITY_METRICS = [
@@ -457,27 +458,29 @@ const ChatInterface = () => {
   if (error && !personality) {
     return (
       <div className={`app-container ${isDarkMode ? "dark" : "light"}`}>
-        <div className="error-message">
-          <h3>Status Update</h3>
-          <p>{error}</p>
-          <div style={{ display: "flex", gap: "10px", marginTop: "1rem" }}>
-            {error.includes("logged in") || error.includes("Session") ? (
-              <button
-                onClick={() => navigate("/auth")}
-                className="action-btn-primary"
-              >
-                Login
-              </button>
-            ) : (
-              <button
-                onClick={() => window.location.reload()}
-                className="action-btn-primary"
-              >
-                Retry Sync
-              </button>
-            )}
+        <main id="main-content" tabIndex={-1} className="main-chat">
+          <div className="error-message" role="alert" aria-live="assertive">
+            <h1>Status Update</h1>
+            <p>{error}</p>
+            <div style={{ display: "flex", gap: "10px", marginTop: "1rem" }}>
+              {error.includes("logged in") || error.includes("Session") ? (
+                <button
+                  onClick={() => navigate("/auth")}
+                  className="action-btn-primary"
+                >
+                  Login
+                </button>
+              ) : (
+                <button
+                  onClick={() => window.location.reload()}
+                  className="action-btn-primary"
+                >
+                  Retry Sync
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+        </main>
       </div>
     );
   }
@@ -485,7 +488,12 @@ const ChatInterface = () => {
   if (!personality) {
     return (
       <div className={`app-container ${isDarkMode ? "dark" : "light"}`}>
-        <div className="loading-message">Loading personality...</div>
+        <main id="main-content" tabIndex={-1} className="main-chat">
+          <h1 className="sr-only">Engram Chat</h1>
+          <div className="loading-message" role="status" aria-live="polite">
+            Loading personality...
+          </div>
+        </main>
       </div>
     );
   }
@@ -646,7 +654,7 @@ const ChatInterface = () => {
       </aside>
 
       {/* Main Chat Area */}
-      <main className="main-chat">
+      <main id="main-content" tabIndex={-1} className="main-chat">
         <header className="top-bar">
           <div className="top-bar-left">
             <button
@@ -673,7 +681,7 @@ const ChatInterface = () => {
             style={{ cursor: "pointer" }}
             title="Engram Workspace"
           >
-            <h1>Engram</h1>
+            <span className="top-bar-brand">Engram</span>
           </div>
           <div className="top-bar-right ">
             <div className="twin-quality-wrap">
@@ -750,8 +758,23 @@ const ChatInterface = () => {
           </div>
         </header>
 
+        <StatusMessage
+          message={copiedIndex !== null ? "Message copied to clipboard." : ""}
+          type="success"
+          visuallyHidden
+        />
+
         <div className="chat-scroll-area">
-          <div className="chat-messages">
+          {!(messages.length === 0 && showWelcome) && (
+            <h1 className="sr-only">Engram Chat</h1>
+          )}
+          <div
+            className="chat-messages"
+            role="log"
+            aria-live="polite"
+            aria-relevant="additions text"
+            aria-label="Chat messages"
+          >
             {messages.length === 0 && showWelcome && (
               <div className="empty-state">
                 <h1 className="welcome-title">Engram</h1>
@@ -904,14 +927,19 @@ const ChatInterface = () => {
             ))}
 
             {loading && (
-              <div className="message-wrapper assistant">
+              <div
+                className="message-wrapper assistant"
+                role="status"
+                aria-live="polite"
+              >
                 <div className="message-card">
                   <div className="message-header">
                     <span className="model-tag">
                       engram/personality-model:thinking
                     </span>
                   </div>
-                  <div className="thinking-dots">
+                  <span className="sr-only">Engram is thinking...</span>
+                  <div className="thinking-dots" aria-hidden="true">
                     <span></span>
                     <span></span>
                     <span></span>
