@@ -6,12 +6,15 @@ const jwt = require("jsonwebtoken");
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
 
-function signToken(userId) {
+function signToken(userId, tokenVersion = 0) {
   const secret = process.env.JWT_SECRET;
   if (!secret) {
     throw new Error("JWT_SECRET is not configured");
   }
-  return jwt.sign({ id: userId }, secret, { expiresIn: "7d" });
+  return jwt.sign({ id: userId, tokenVersion }, secret, {
+    algorithm: "HS256",
+    expiresIn: "7d",
+  });
 }
 
 function normalizeEmail(email) {
@@ -84,7 +87,7 @@ exports.loginUser = async (req, res) => {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
-    const token = signToken(user._id);
+    const token = signToken(user._id, user.tokenVersion ?? 0);
 
     res.json({
       message: "Login successful",
@@ -161,12 +164,30 @@ exports.resetPassword = async (req, res) => {
     user.password = await bcrypt.hash(password, 10);
     user.passwordResetToken = undefined;
     user.passwordResetExpires = undefined;
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
 
     return res.json({ message: "Password updated. You can sign in now." });
   } catch (error) {
     console.error("Reset password error:", error.message);
     return res.status(500).json({ error: "Could not reset password" });
+  }
+};
+
+exports.logoutAll = async (req, res) => {
+  try {
+    const user = await User.findByIdAndUpdate(
+      req.userId,
+      { $inc: { tokenVersion: 1 } },
+      { new: true },
+    );
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+    return res.json({ message: "Logged out of all devices" });
+  } catch (error) {
+    console.error("Logout all error:", error.message);
+    return res.status(500).json({ error: "Failed to log out of all devices" });
   }
 };
 
