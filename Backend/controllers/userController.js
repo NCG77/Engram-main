@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const mailService = require("../services/mailService");
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
@@ -109,11 +110,19 @@ exports.forgotPassword = async (req, res) => {
       return res.status(400).json({ message: "Please enter a valid email address" });
     }
 
+    if (!mailService.isMailConfigured()) {
+      console.error("Forgot password error: email delivery is not configured");
+      return res.status(503).json({
+        message: "Password reset email service is currently unavailable. Please try again later.",
+      });
+    }
+
     const user = await User.findOne({ email });
-    const rawToken = crypto.randomBytes(32).toString("hex");
-    const resetUrl = `${frontendBase()}/reset-password?token=${rawToken}`;
 
     if (user) {
+      const rawToken = crypto.randomBytes(32).toString("hex");
+      const resetUrl = `${frontendBase()}/reset-password?token=${rawToken}`;
+
       await User.updateOne(
         { _id: user._id },
         {
@@ -121,14 +130,25 @@ exports.forgotPassword = async (req, res) => {
           passwordResetExpires: new Date(Date.now() + 60 * 60 * 1000),
         },
       );
-      console.log(`Password reset link for ${email}: ${resetUrl}`);
+
+      try {
+        await mailService.sendPasswordResetEmail({ to: email, resetUrl });
+      } catch (mailError) {
+        await User.updateOne(
+          { _id: user._id },
+          { $unset: { passwordResetToken: 1, passwordResetExpires: 1 } },
+        ).catch(() => {});
+        console.error(
+          "Forgot password email delivery error:",
+          mailError?.code || mailError?.name || "MAIL_DELIVERY_FAILED",
+        );
+        return res.status(503).json({
+          message: "Password reset email service is currently unavailable. Please try again later.",
+        });
+      }
     }
 
-    // Same shape always so existence is not leaked. Dummy token is rejected on submit.
-    return res.json({
-      ...generic,
-      resetUrl: user ? resetUrl : `${frontendBase()}/reset-password?token=invalid`,
-    });
+    return res.json(generic);
   } catch (error) {
     console.error("Forgot password error:", error.message);
     return res.status(500).json({ error: "Could not start password reset" });
