@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getDiaryEntries, createDiaryEntry } from "../../api/index";
+import FormField from "../common/FormField";
 
 const Moon = ({ size = 18 }) => (
   <svg
@@ -177,19 +178,24 @@ const DiaryForm = ({ onSave, selectedEntry, onBack, isDarkMode }) => {
       className={`diary-form ${isDarkMode ? "dark-mode" : "light-mode"}`}
       onSubmit={handleSubmit}
     >
-      <input
+      <FormField
+        label="Entry title"
         type="text"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="Enter your title here..."
         className="diary-title-input"
+        wrapperClassName="diary-title-field"
       />
 
-      <textarea
+      <FormField
+        as="textarea"
+        label="Diary entry"
         value={content}
         onChange={(e) => setContent(e.target.value)}
         placeholder="Write your diary entry here..."
         className="diary-content-input"
+        wrapperClassName="diary-content-field"
         required
       />
 

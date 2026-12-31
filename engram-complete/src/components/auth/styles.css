@@ -56,7 +56,7 @@
   position: relative;
   width: 100%;
   max-width: 900px;
-  min-height: 550px;
+  min-height: 590px;
   background-color: var(--bg-light);
   border-radius: 24px;
   box-shadow: var(--shadow);
@@ -102,21 +102,27 @@ form {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 40px 0;
+  padding: 30px 0;
 }
 
 .auth-title {
   font-weight: 700;
   font-size: 28px;
   color: var(--text-dark);
-  margin-bottom: 30px;
+  margin-bottom: 20px;
   letter-spacing: -0.5px;
 }
 
 .input-group {
   width: 100%;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
   position: relative;
+}
+
+.auth-container .form-field__label {
+  color: var(--text-dark);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 input {
