@@ -7,10 +7,23 @@ const STOPWORDS = new Set(
 );
 
 const TOP_K = 4;
+const DEFAULT_CANDIDATE_WINDOW = 200;
+const MEMORY_PROJECTION = "_id title content createdAt";
 const MAX_SNIPPET = 420;
 const RECENCY_HALF_LIFE_DAYS = 30;
 const RELEVANCE_WEIGHT = 0.7;
 const RECENCY_WEIGHT = 0.3;
+
+function resolveCandidateWindow(candidateWindow) {
+  if (Number.isInteger(candidateWindow) && candidateWindow > 0) {
+    return candidateWindow;
+  }
+  const envWindow = Number.parseInt(process.env.MEMORY_CANDIDATE_WINDOW, 10);
+  if (Number.isInteger(envWindow) && envWindow > 0) {
+    return envWindow;
+  }
+  return DEFAULT_CANDIDATE_WINDOW;
+}
 
 function tokenize(text) {
   return String(text || "")
@@ -21,33 +34,41 @@ function tokenize(text) {
 }
 
 function termFrequency(tokens) {
-  const counts = new Map();
+  const tf = new Map();
   for (const token of tokens) {
-    counts.set(token, (counts.get(token) || 0) + 1);
+    tf.set(token, (tf.get(token) || 0) + 1);
   }
   const length = tokens.length || 1;
-  const tf = new Map();
-  for (const [token, count] of counts) {
+  for (const [token, count] of tf) {
     tf.set(token, count / length);
   }
   return tf;
 }
 
-function cosineSimilarity(tfA, tfB) {
+function vectorNorm(tf) {
+  let sumSq = 0;
+  for (const value of tf.values()) {
+    sumSq += value * value;
+  }
+  return Math.sqrt(sumSq);
+}
+
+function cosineSimilarity(tfA, tfB, normA = vectorNorm(tfA)) {
+  if (!normA) return 0;
   let dot = 0;
-  let normA = 0;
-  let normB = 0;
   for (const [token, value] of tfA) {
-    normA += value * value;
-    if (tfB.has(token)) {
-      dot += value * tfB.get(token);
+    const bValue = tfB.get(token);
+    if (bValue !== undefined) {
+      dot += value * bValue;
     }
   }
+  if (!dot) return 0;
+  let normBSq = 0;
   for (const value of tfB.values()) {
-    normB += value * value;
+    normBSq += value * value;
   }
-  if (!normA || !normB) return 0;
-  return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+  if (!normBSq) return 0;
+  return dot / (normA * Math.sqrt(normBSq));
 }
 
 function recencyScore(createdAt, now = Date.now()) {
@@ -61,38 +82,81 @@ function snippet(text) {
   return `${cleaned.slice(0, MAX_SNIPPET).trim()}…`;
 }
 
-async function retrieveMemories(userId, query, limit = TOP_K) {
-  const diaries = await Diary.find({ userId }).sort({ createdAt: -1 }).lean();
+function formatMemory(entry, score, relevance, recency) {
+  return {
+    id: String(entry._id),
+    title: entry.title || "Untitled",
+    date: entry.createdAt,
+    text: snippet(entry.content),
+    score,
+    relevance,
+    recency,
+  };
+}
+
+function insertTopEntry(top, candidate, limit) {
+  if (top.length === limit && candidate.score <= top[top.length - 1].score) {
+    return;
+  }
+  let idx = top.length;
+  while (idx > 0 && top[idx - 1].score < candidate.score) {
+    idx--;
+  }
+  top.splice(idx, 0, candidate);
+  if (top.length > limit) {
+    top.pop();
+  }
+}
+
+async function retrieveMemories(userId, query, limit = TOP_K, options = {}) {
+  if (!Number.isFinite(limit) || limit <= 0) return [];
+
+  const queryTokens = tokenize(query);
+  const hasQuery = queryTokens.length > 0;
+  const candidateWindow =
+    typeof options === "number"
+      ? resolveCandidateWindow(options)
+      : resolveCandidateWindow(options?.candidateWindow);
+  const fetchLimit = hasQuery ? Math.max(limit, candidateWindow) : limit;
+
+  const diaries = await Diary.find({ userId })
+    .sort({ createdAt: -1 })
+    .select(MEMORY_PROJECTION)
+    .limit(fetchLimit)
+    .lean();
   if (!diaries.length) return [];
 
-  const queryTf = termFrequency(tokenize(query));
   const now = Date.now();
 
-  const ranked = diaries.map((entry) => {
+  if (!hasQuery) {
+    const recent = diaries.slice(0, limit).map((entry) => {
+      const recency = recencyScore(entry.createdAt, now);
+      return formatMemory(entry, recency, 0, recency);
+    });
+    return recent.sort((a, b) => b.score - a.score);
+  }
+
+  const queryTf = termFrequency(queryTokens);
+  const queryNorm = vectorNorm(queryTf);
+  const top = [];
+
+  for (const entry of diaries) {
     const entryTf = termFrequency(tokenize(`${entry.title} ${entry.content}`));
-    const relevance = cosineSimilarity(queryTf, entryTf);
+    const relevance = cosineSimilarity(queryTf, entryTf, queryNorm);
     const recency = recencyScore(entry.createdAt, now);
-    const hasQuery = tokenize(query).length > 0;
-    const score = hasQuery
-      ? RELEVANCE_WEIGHT * relevance + RECENCY_WEIGHT * recency
-      : recency;
+    const score = RELEVANCE_WEIGHT * relevance + RECENCY_WEIGHT * recency;
 
-    return {
-      id: String(entry._id),
-      title: entry.title || "Untitled",
-      date: entry.createdAt,
-      text: snippet(entry.content),
-      score,
-      relevance,
-      recency,
-    };
-  });
+    insertTopEntry(top, { entry, score, relevance, recency }, limit);
+  }
 
-  return ranked.sort((a, b) => b.score - a.score).slice(0, limit);
+  return top.map(({ entry, score, relevance, recency }) =>
+    formatMemory(entry, score, relevance, recency),
+  );
 }
 
 module.exports = {
   retrieveMemories,
   tokenize,
   recencyScore,
+  DEFAULT_CANDIDATE_WINDOW,
 };
