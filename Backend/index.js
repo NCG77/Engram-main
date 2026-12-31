@@ -1,6 +1,7 @@
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
+const helmet = require("helmet");
 const connectToMongo = require("./db");
 const userRoutes = require("./routes/userRoute");
 const diaryRoutes = require("./routes/diaryRoute");
@@ -12,7 +13,21 @@ const sessionRoutes = require("./routes/sessionRoute");
 
 const app = express();
 
+app.disable("x-powered-by");
 app.set("trust proxy", 1);
+
+app.use(
+  helmet({
+    referrerPolicy: { policy: "no-referrer" },
+    frameguard: { action: "deny" },
+    noSniff: true,
+    hsts: {
+      maxAge: 31536000,
+      includeSubDomains: true,
+      preload: false,
+    },
+  }),
+);
 
 const allowedOrigins = [
   process.env.FRONTEND_URL,
