@@ -1,6 +1,7 @@
 const jwt = require("jsonwebtoken");
+const User = require("../models/User");
 
-const authenticateUser = (req, res, next) => {
+const authenticateUser = async (req, res, next) => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -16,10 +17,25 @@ const authenticateUser = (req, res, next) => {
   }
 
   try {
-    const decoded = jwt.verify(token, secret);
-    if (!decoded?.id) {
+    const decoded = jwt.verify(token, secret, { algorithms: ["HS256"] });
+    if (
+      !decoded?.id ||
+      typeof decoded.tokenVersion !== "number" ||
+      !Number.isFinite(decoded.tokenVersion)
+    ) {
       return res.status(401).json({ message: "Invalid token" });
     }
+
+    const user = await User.findById(decoded.id).select("tokenVersion").lean();
+    if (!user) {
+      return res.status(401).json({ message: "Invalid token" });
+    }
+
+    const currentVersion = user.tokenVersion ?? 0;
+    if (decoded.tokenVersion !== currentVersion) {
+      return res.status(401).json({ message: "Invalid token" });
+    }
+
     req.userId = decoded.id;
     next();
   } catch (error) {
