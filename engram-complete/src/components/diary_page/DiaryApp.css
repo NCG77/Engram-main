@@ -195,8 +195,15 @@
 }
 
 .journal-entry {
+  display: block;
+  width: 100%;
   padding: 15px;
+  background: transparent;
+  border: none;
   border-bottom: 1px solid;
+  text-align: left;
+  font: inherit;
+  color: inherit;
   cursor: pointer;
   transition:
     background-color 0.2s ease,
@@ -220,8 +227,10 @@
 }
 
 .entry-item-title {
+  display: block;
   margin: 0 0 8px 0;
   font-size: 1rem;
+  font-weight: 700;
   transition: color var(--transition-speed) ease;
   font-family: "Roboto Mono", monospace;
 }
@@ -235,6 +244,7 @@
 }
 
 .entry-item-date {
+  display: block;
   margin: 0;
   font-size: 0.8rem;
   transition: color var(--transition-speed) ease;

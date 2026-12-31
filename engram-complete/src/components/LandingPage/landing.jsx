@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import BrandLogoControl from "../common/BrandLogoControl";
+import NavAction from "../common/NavAction";
 import "./LandingPage.css";
 import heroHands from "./assets/Logo.jpg";
 import diary from "./assets/Diary.jpg";
@@ -85,52 +87,42 @@ export default function LandingPage() {
   return (
     <div className={`main-container ${isLoaded ? "loaded" : ""}`}>
       <header className="main-header">
-        <div
+        <BrandLogoControl
+          authAware
+          scrollToTopWhenGuest
           className="logo"
-          onClick={() => {
-            if (localStorage.getItem("token")) {
-              navigate("/new_page");
-            } else {
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }
-          }}
-          role="button"
-          tabIndex={0}
           title="Engram"
         >
           Engram
-        </div>
+        </BrandLogoControl>
         <nav className="navigation">
-          <div
+          <NavAction
             className="nav-item"
             onClick={() =>
               sectionOneRef.current?.scrollIntoView({ behavior: "smooth" })
             }
           >
             Process
-          </div>
-          <div
+          </NavAction>
+          <NavAction
             className="nav-item"
             onClick={() =>
               sectionTwoRef.current?.scrollIntoView({ behavior: "smooth" })
             }
           >
             Analysis
-          </div>
-          <div
+          </NavAction>
+          <NavAction
             className="nav-item"
             onClick={() =>
               faqSectionRef.current?.scrollIntoView({ behavior: "smooth" })
             }
           >
             FAQ
-          </div>
-          <div
-            className="nav-item nav-signin"
-            onClick={() => navigate("/auth")}
-          >
+          </NavAction>
+          <NavAction className="nav-item nav-signin" to="/auth">
             Sign In
-          </div>
+          </NavAction>
           <button
             className="nav-cta-btn"
             onClick={() => navigate("/auth")}
@@ -286,21 +278,14 @@ export default function LandingPage() {
       <footer className="footer">
         <div className="footer-container">
           <div className="footer-col brand-col">
-            <div
+            <BrandLogoControl
+              authAware
+              scrollToTopWhenGuest
               className="footer-brand"
-              onClick={() => {
-                if (localStorage.getItem("token")) {
-                  navigate("/new_page");
-                } else {
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }
-              }}
-              role="button"
-              tabIndex={0}
               title="Engram"
             >
               Engram
-            </div>
+            </BrandLogoControl>
             <p className="footer-tagline">
               Preserving your intellect, consciousness, and voice in the digital continuum.
             </p>

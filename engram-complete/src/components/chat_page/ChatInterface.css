@@ -101,9 +101,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 12px;
   border-radius: 8px;
-  cursor: pointer;
   color: var(--text-secondary);
 }
 
@@ -111,6 +111,28 @@
   background-color: var(--bg-card);
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
+}
+
+.history-select-btn {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+}
+
+.history-left {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-width: 0;
 }
 
 .history-details {
@@ -139,11 +161,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   opacity: 0;
   transition: all 0.2s ease;
 }
 
-.history-item:hover .delete-session-btn {
+.history-item:hover .delete-session-btn,
+.history-item:focus-within .delete-session-btn,
+.delete-session-btn:focus-visible {
   opacity: 1;
 }
 

@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import BrandLogoControl from '../common/BrandLogoControl';
 import './Policies.css';
 
 const PrivacyPolicy = () => {
@@ -24,15 +25,13 @@ const PrivacyPolicy = () => {
   return (
     <div className="policy-page-container">
       <header className="policy-header">
-        <div
+        <BrandLogoControl
+          authAware
           className="policy-logo"
-          onClick={handleBack}
-          role="button"
-          tabIndex={0}
           title="Engram"
         >
           Engram
-        </div>
+        </BrandLogoControl>
         <button
           className="policy-back-btn"
           onClick={handleBack}
