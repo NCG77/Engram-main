@@ -25,6 +25,10 @@ const auraSchema = new mongoose.Schema(
       Other: traitSchema,
       Style: traitSchema,
     },
+    lastAnalyzedDiaryAt: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true },
 );
