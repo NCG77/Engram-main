@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./ChatInterface.css";
 
+const MAX_CHAT_HISTORY = 8;
+
 const QUALITY_METRICS = [
   {
     key: "humanFidelity",
@@ -116,9 +118,20 @@ const ChatInterface = () => {
   const [copiedIndex, setCopiedIndex] = useState(null);
   const [accuracy, setAccuracy] = useState({ overallScore: 0 });
   const [showAccuracy, setShowAccuracy] = useState(false);
+  const [loadingSession, setLoadingSession] = useState(false);
 
   const messagesEndRef = useRef(null);
+  const sessionRequestIdRef = useRef(0);
+  const sessionAbortControllerRef = useRef(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    return () => {
+      if (sessionAbortControllerRef.current) {
+        sessionAbortControllerRef.current.abort();
+      }
+    };
+  }, []);
 
   // Safe environment variable access
   const getBaseUrl = () => {
@@ -250,7 +263,7 @@ const ChatInterface = () => {
   // SEND MESSAGE (UI Update + MongoDB Sync)
   const sendMessage = async () => {
     if (showWelcome) setShowWelcome(false);
-    if (input.trim() === "" || !personality) return;
+    if (input.trim() === "" || !personality || loadingSession) return;
 
     const userText = input;
     const userMessage = { role: "user", content: userText };
@@ -273,7 +286,9 @@ const ChatInterface = () => {
         },
         body: JSON.stringify({
           userMessage: userText,
-          history: messages.map((m) => ({ role: m.role, content: m.content })),
+          history: messages
+            .slice(-MAX_CHAT_HISTORY)
+            .map((m) => ({ role: m.role, content: m.content })),
           sessionId: activeSessionId,
         }),
       });
@@ -297,6 +312,10 @@ const ChatInterface = () => {
 
       // Sync with MongoDB
       const currentTokens = updatedMessages.length * 12;
+      const turnMessages = [
+        { role: userMessage.role, content: userMessage.content },
+        { role: botMessage.role, content: botMessage.content },
+      ];
 
       if (!activeSessionId) {
         // POST: Brand new session
@@ -310,7 +329,7 @@ const ChatInterface = () => {
           },
           body: JSON.stringify({
             title,
-            messages: updatedMessages,
+            messages: turnMessages,
             tokens: currentTokens,
           }),
         });
@@ -318,30 +337,47 @@ const ChatInterface = () => {
         if (dbResponse.ok) {
           const savedSession = await dbResponse.json();
           setActiveSessionId(savedSession._id);
-          setChatHistory((prev) => [savedSession, ...prev]);
+          setChatHistory((prev) => [
+            {
+              _id: savedSession._id,
+              title: savedSession.title,
+              tokens: savedSession.tokens,
+              createdAt: savedSession.createdAt,
+              updatedAt: savedSession.updatedAt,
+            },
+            ...prev,
+          ]);
         }
       } else {
-        // PUT: Update existing session
+        // POST: Append only the new turn's messages to existing session
         const dbResponse = await fetch(
-          `${baseUrl}/api/sessions/${activeSessionId}`,
+          `${baseUrl}/api/sessions/${activeSessionId}/messages`,
           {
-            method: "PUT",
+            method: "POST",
             headers: {
               Authorization: `Bearer ${token}`,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              messages: updatedMessages,
+              messages: turnMessages,
               tokens: currentTokens,
             }),
           },
         );
 
         if (dbResponse.ok) {
-          const updatedSession = await dbResponse.json();
+          const updatedMeta = await dbResponse.json();
           setChatHistory((prev) =>
             prev.map((session) =>
-              session._id === activeSessionId ? updatedSession : session,
+              session._id === activeSessionId
+                ? {
+                    ...session,
+                    _id: updatedMeta._id ?? session._id,
+                    title: updatedMeta.title ?? session.title,
+                    tokens: updatedMeta.tokens ?? session.tokens,
+                    updatedAt: updatedMeta.updatedAt ?? session.updatedAt,
+                  }
+                : session,
             ),
           );
         }
@@ -411,7 +447,17 @@ const ChatInterface = () => {
   };
 
   // SESSION MANAGEMENT
+  const cancelPendingSessionLoad = () => {
+    sessionRequestIdRef.current += 1;
+    if (sessionAbortControllerRef.current) {
+      sessionAbortControllerRef.current.abort();
+      sessionAbortControllerRef.current = null;
+    }
+    setLoadingSession(false);
+  };
+
   const startNewConversation = () => {
+    cancelPendingSessionLoad();
     setMessages([]);
     setInput("");
     setShowWelcome(true);
@@ -421,11 +467,54 @@ const ChatInterface = () => {
     setActiveSessionId(null);
   };
 
-  const loadConversation = (sessionToLoad) => {
-    setMessages(sessionToLoad.messages || []);
+  const loadConversation = async (sessionToLoad) => {
+    cancelPendingSessionLoad();
+    const requestId = sessionRequestIdRef.current;
+    const controller = new AbortController();
+    sessionAbortControllerRef.current = controller;
+
     setActiveSessionId(sessionToLoad._id);
+    setMessages([]);
     setShowWelcome(false);
     setIsSidebarOpen(false);
+    setError(null);
+    setCopiedIndex(null);
+    setLoadingSession(true);
+
+    try {
+      const token = localStorage.getItem("token");
+      const response = await fetch(
+        `${baseUrl}/api/sessions/${sessionToLoad._id}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        },
+      );
+
+      if (requestId !== sessionRequestIdRef.current) return;
+
+      if (!response.ok) {
+        throw new Error("Failed to load conversation.");
+      }
+
+      const data = await response.json();
+      if (requestId !== sessionRequestIdRef.current) return;
+
+      const loadedSession = data.session || data;
+      setMessages(
+        Array.isArray(loadedSession.messages) ? loadedSession.messages : [],
+      );
+    } catch (err) {
+      if (err.name === "AbortError") return;
+      if (requestId !== sessionRequestIdRef.current) return;
+      console.error("Failed to load conversation:", err);
+      setMessages([]);
+    } finally {
+      if (requestId === sessionRequestIdRef.current) {
+        setLoadingSession(false);
+        sessionAbortControllerRef.current = null;
+      }
+    }
   };
 
   const deleteConversation = async (e, sessionId) => {
@@ -436,6 +525,7 @@ const ChatInterface = () => {
     );
 
     if (activeSessionId === sessionId) {
+      cancelPendingSessionLoad();
       setMessages([]);
       setInput("");
       setShowWelcome(true);
@@ -752,7 +842,13 @@ const ChatInterface = () => {
 
         <div className="chat-scroll-area">
           <div className="chat-messages">
-            {messages.length === 0 && showWelcome && (
+            {loadingSession && (
+              <div className="loading-message" role="status">
+                Loading conversation...
+              </div>
+            )}
+
+            {!loadingSession && messages.length === 0 && showWelcome && (
               <div className="empty-state">
                 <h1 className="welcome-title">Engram</h1>
                 <p className="welcome-subtitle">
@@ -935,8 +1031,8 @@ const ChatInterface = () => {
             <div className="input-controls">
               <button
                 onClick={sendMessage}
-                disabled={!input.trim() || loading}
-                className={`send-btn ${!input.trim() || loading ? "disabled" : ""}`}
+                disabled={!input.trim() || loading || loadingSession}
+                className={`send-btn ${!input.trim() || loading || loadingSession ? "disabled" : ""}`}
               >
                 <svg
                   width="16"
