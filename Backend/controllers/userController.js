@@ -3,7 +3,9 @@ const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_EMAIL_LENGTH = 254;
+const MAX_LOCAL_PART_LENGTH = 64;
+const MAX_DOMAIN_LENGTH = 253;
 const MIN_PASSWORD_LENGTH = 8;
 
 function signToken(userId) {
@@ -15,10 +17,60 @@ function signToken(userId) {
 }
 
 function normalizeEmail(email) {
-  return String(email || "")
-    .toLowerCase()
-    .trim()
-    .replace(/[;,\s]+$/g, "");
+  if (typeof email !== "string" || email.length > MAX_EMAIL_LENGTH) {
+    return "";
+  }
+  const normalized = email.toLowerCase().trim();
+  let end = normalized.length;
+  while (end > 0) {
+    const ch = normalized[end - 1];
+    if (ch === ";" || ch === "," || ch.trim() === "") {
+      end -= 1;
+    } else {
+      break;
+    }
+  }
+  return normalized.slice(0, end);
+}
+
+function isValidEmail(email) {
+  if (typeof email !== "string" || email.length === 0 || email.length > MAX_EMAIL_LENGTH) {
+    return false;
+  }
+
+  for (let i = 0; i < email.length; i += 1) {
+    if (email[i].trim() === "") {
+      return false;
+    }
+  }
+
+  const parts = email.split("@");
+  if (parts.length !== 2) {
+    return false;
+  }
+
+  const [local, domain] = parts;
+  if (
+    local.length < 1 ||
+    local.length > MAX_LOCAL_PART_LENGTH ||
+    domain.length < 1 ||
+    domain.length > MAX_DOMAIN_LENGTH
+  ) {
+    return false;
+  }
+
+  const labels = domain.split(".");
+  if (labels.length < 2) {
+    return false;
+  }
+
+  for (let i = 0; i < labels.length; i += 1) {
+    if (labels[i].length === 0) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 function hashResetToken(rawToken) {
@@ -34,14 +86,22 @@ function frontendBase() {
 
 exports.registerUser = async (req, res) => {
   try {
-    const name = String(req.body.name || "").trim();
-    const email = normalizeEmail(req.body.email);
-    const password = req.body.password;
+    const rawEmail = req.body?.email;
+    if (
+      rawEmail != null &&
+      (typeof rawEmail !== "string" || rawEmail.length > MAX_EMAIL_LENGTH)
+    ) {
+      return res.status(400).json({ message: "Please enter a valid email address" });
+    }
+
+    const name = String(req.body?.name || "").trim();
+    const email = normalizeEmail(rawEmail);
+    const password = req.body?.password;
 
     if (!name || !email || !password) {
       return res.status(400).json({ message: "Name, email, and password are required" });
     }
-    if (!EMAIL_REGEX.test(email)) {
+    if (!isValidEmail(email)) {
       return res.status(400).json({ message: "Please enter a valid email address" });
     }
     if (String(password).length < MIN_PASSWORD_LENGTH) {
@@ -70,8 +130,16 @@ exports.registerUser = async (req, res) => {
 
 exports.loginUser = async (req, res) => {
   try {
-    const email = normalizeEmail(req.body.email);
-    const password = req.body.password;
+    const rawEmail = req.body?.email;
+    if (
+      rawEmail != null &&
+      (typeof rawEmail !== "string" || rawEmail.length > MAX_EMAIL_LENGTH)
+    ) {
+      return res.status(400).json({ message: "Please enter a valid email address" });
+    }
+
+    const email = normalizeEmail(rawEmail);
+    const password = req.body?.password;
 
     if (!email || !password) {
       return res.status(400).json({ message: "Email and password are required" });
@@ -104,8 +172,13 @@ exports.forgotPassword = async (req, res) => {
   };
 
   try {
-    const email = normalizeEmail(req.body.email);
-    if (!email || !EMAIL_REGEX.test(email)) {
+    const rawEmail = req.body?.email;
+    if (typeof rawEmail !== "string" || rawEmail.length > MAX_EMAIL_LENGTH) {
+      return res.status(400).json({ message: "Please enter a valid email address" });
+    }
+
+    const email = normalizeEmail(rawEmail);
+    if (!email || !isValidEmail(email)) {
       return res.status(400).json({ message: "Please enter a valid email address" });
     }
 
@@ -182,3 +255,7 @@ exports.getMe = async (req, res) => {
     res.status(500).json({ error: "Failed to load profile" });
   }
 };
+
+exports.MAX_EMAIL_LENGTH = MAX_EMAIL_LENGTH;
+exports.normalizeEmail = normalizeEmail;
+exports.isValidEmail = isValidEmail;
