@@ -1,3 +1,4 @@
+const { waitUntil } = require("@vercel/functions");
 const Aura = require("../models/Aura");
 const User = require("../models/User");
 const TurnEval = require("../models/TurnEval");
@@ -109,6 +110,45 @@ function sanitizeHistory(history) {
     }));
 }
 
+const VERCEL_REQUEST_CONTEXT_SYMBOL = Symbol.for("@vercel/request-context");
+
+function isVercelRuntime() {
+  return Boolean(
+    process.env.VERCEL || globalThis[VERCEL_REQUEST_CONTEXT_SYMBOL],
+  );
+}
+
+async function persistTurnEvalAndRecompute({
+  userId,
+  sessionId,
+  turnScores,
+  memories,
+}) {
+  await TurnEval.create({
+    userId,
+    sessionId: sessionId || undefined,
+    memoryGrounding: turnScores.memoryGrounding,
+    inCharacter: turnScores.inCharacter,
+    retrievedEntryIds: memories.map((memory) => memory.id),
+  });
+  await recomputeAccuracy(userId);
+}
+
+function scheduleBackgroundTask(
+  taskPromise,
+  { waitUntilFn = waitUntil, isVercel = isVercelRuntime() } = {},
+) {
+  const safePromise = Promise.resolve(taskPromise).catch((err) => {
+    console.error("Turn eval failed:", err?.message || err);
+  });
+
+  if (isVercel && typeof waitUntilFn === "function") {
+    waitUntilFn(safePromise);
+  }
+
+  return safePromise;
+}
+
 async function sendMessage(req, res) {
   const userId = req.userId;
   const { userMessage, history, sessionId } = req.body;
@@ -156,31 +196,19 @@ async function sendMessage(req, res) {
     const aiReply = await callGroqChat(apiMessages, apiKey);
     const turnScores = evaluateTurn(aiReply, memories);
 
-    let accuracy = null;
-    try {
-      await TurnEval.create({
+    scheduleBackgroundTask(
+      persistTurnEvalAndRecompute({
         userId,
-        sessionId: sessionId || undefined,
-        memoryGrounding: turnScores.memoryGrounding,
-        inCharacter: turnScores.inCharacter,
-        retrievedEntryIds: memories.map((memory) => memory.id),
-      });
-      accuracy = await recomputeAccuracy(userId);
-    } catch (err) {
-      console.error("Turn eval failed:", err.message);
-    }
+        sessionId,
+        turnScores,
+        memories,
+      }),
+    );
 
     return res.status(200).json({
       assistantMessage: aiReply,
       turnScores,
-      accuracy: accuracy
-        ? {
-            overallScore: accuracy.overallScore,
-            breakdown: accuracy.breakdown || {},
-            sampleCounts: accuracy.sampleCounts || { reviews: 0, turns: 0 },
-            method: accuracy.method || "composite-v1",
-          }
-        : null,
+      accuracy: null,
     });
   } catch (err) {
     console.error("❌ [Chat] Controller Error:", err.message);
@@ -188,4 +216,8 @@ async function sendMessage(req, res) {
   }
 }
 
-module.exports = { sendMessage };
+module.exports = {
+  sendMessage,
+  persistTurnEvalAndRecompute,
+  scheduleBackgroundTask,
+};
