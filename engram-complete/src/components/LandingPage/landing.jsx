@@ -1,10 +1,30 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./LandingPage.css";
-import heroHands from "./assets/Logo.jpg";
-import diary from "./assets/Diary.jpg";
-import review from "./assets/review.jpg";
-import OCEAN from "./assets/OCEAN.jpg";
+import heroHandsAvif960 from "./assets/Logo-960.avif";
+import heroHandsAvif1920 from "./assets/Logo-1920.avif";
+import heroHandsWebp960 from "./assets/Logo-960.webp";
+import heroHandsWebp1920 from "./assets/Logo-1920.webp";
+import heroHandsJpg960 from "./assets/Logo-960.jpg";
+import heroHandsJpg1920 from "./assets/Logo-1920.jpg";
+import diaryAvif440 from "./assets/Diary-440.avif";
+import diaryAvif880 from "./assets/Diary-880.avif";
+import diaryWebp440 from "./assets/Diary-440.webp";
+import diaryWebp880 from "./assets/Diary-880.webp";
+import diaryJpg440 from "./assets/Diary-440.jpg";
+import diaryJpg880 from "./assets/Diary-880.jpg";
+import reviewAvif440 from "./assets/review-440.avif";
+import reviewAvif880 from "./assets/review-880.avif";
+import reviewWebp440 from "./assets/review-440.webp";
+import reviewWebp880 from "./assets/review-880.webp";
+import reviewJpg440 from "./assets/review-440.jpg";
+import reviewJpg880 from "./assets/review-880.jpg";
+import oceanAvif440 from "./assets/OCEAN-440.avif";
+import oceanAvif880 from "./assets/OCEAN-880.avif";
+import oceanWebp440 from "./assets/OCEAN-440.webp";
+import oceanWebp880 from "./assets/OCEAN-880.webp";
+import oceanJpg440 from "./assets/OCEAN-440.jpg";
+import oceanJpg880 from "./assets/OCEAN-880.jpg";
 
 /**
  * Public landing page for Engram.
@@ -147,14 +167,31 @@ export default function LandingPage() {
         </p>
         <h1 className="headline">Engram</h1>
         <div className="hero-hands-stage" aria-hidden="true">
-          <img
-            src={heroHands}
-            alt=""
-            className="pattern-image"
-            loading="eager"
-            decoding="sync"
-            fetchPriority="high"
-          />
+          <picture>
+            <source
+              type="image/avif"
+              srcSet={`${heroHandsAvif960} 960w, ${heroHandsAvif1920} 1920w`}
+              sizes="100vw"
+            />
+            <source
+              type="image/webp"
+              srcSet={`${heroHandsWebp960} 960w, ${heroHandsWebp1920} 1920w`}
+              sizes="100vw"
+            />
+            <img
+              src={heroHandsJpg1920}
+              srcSet={`${heroHandsJpg960} 960w, ${heroHandsJpg1920} 1920w`}
+              sizes="100vw"
+              width={1920}
+              height={545}
+              alt=""
+              className="pattern-image"
+              loading="eager"
+              decoding="async"
+              // eslint-disable-next-line react/no-unknown-property
+              fetchpriority="high"
+            />
+          </picture>
         </div>
         <div className="hero-actions">
           <button
@@ -180,7 +217,29 @@ export default function LandingPage() {
       >
         <div className="concept-cards">
           <div className="concept-card">
-            <img src={diary} alt="Personal documentation and journaling" className="card-image" loading="lazy" decoding="async" />
+            <picture>
+              <source
+                type="image/avif"
+                srcSet={`${diaryAvif440} 440w, ${diaryAvif880} 880w`}
+                sizes="(max-width: 900px) calc(100vw - 3rem), 440px"
+              />
+              <source
+                type="image/webp"
+                srcSet={`${diaryWebp440} 440w, ${diaryWebp880} 880w`}
+                sizes="(max-width: 900px) calc(100vw - 3rem), 440px"
+              />
+              <img
+                src={diaryJpg880}
+                srcSet={`${diaryJpg440} 440w, ${diaryJpg880} 880w`}
+                sizes="(max-width: 900px) calc(100vw - 3rem), 440px"
+                width={880}
+                height={1244}
+                alt="Personal documentation and journaling"
+                className="card-image"
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
           </div>
         </div>
 
@@ -211,13 +270,29 @@ export default function LandingPage() {
 
         <div className="concept-cards">
           <div className="concept-card">
-            <img
-              src={OCEAN}
-              alt="OCEAN personality framework model"
-              className="card-image"
-              loading="lazy"
-              decoding="async"
-            />
+            <picture>
+              <source
+                type="image/avif"
+                srcSet={`${oceanAvif440} 440w, ${oceanAvif880} 880w`}
+                sizes="(max-width: 900px) calc(100vw - 3rem), 440px"
+              />
+              <source
+                type="image/webp"
+                srcSet={`${oceanWebp440} 440w, ${oceanWebp880} 880w`}
+                sizes="(max-width: 900px) calc(100vw - 3rem), 440px"
+              />
+              <img
+                src={oceanJpg880}
+                srcSet={`${oceanJpg440} 440w, ${oceanJpg880} 880w`}
+                sizes="(max-width: 900px) calc(100vw - 3rem), 440px"
+                width={880}
+                height={1173}
+                alt="OCEAN personality framework model"
+                className="card-image"
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
           </div>
         </div>
       </section>
@@ -225,7 +300,29 @@ export default function LandingPage() {
       <section className="concept-section section-three" ref={sectionThreeRef}>
         <div className="concept-cards">
           <div className="concept-card">
-            <img src={review} alt="Validation and optimization" className="card-image" loading="lazy" decoding="async" />
+            <picture>
+              <source
+                type="image/avif"
+                srcSet={`${reviewAvif440} 440w, ${reviewAvif880} 880w`}
+                sizes="(max-width: 900px) calc(100vw - 3rem), 440px"
+              />
+              <source
+                type="image/webp"
+                srcSet={`${reviewWebp440} 440w, ${reviewWebp880} 880w`}
+                sizes="(max-width: 900px) calc(100vw - 3rem), 440px"
+              />
+              <img
+                src={reviewJpg880}
+                srcSet={`${reviewJpg440} 440w, ${reviewJpg880} 880w`}
+                sizes="(max-width: 900px) calc(100vw - 3rem), 440px"
+                width={880}
+                height={1564}
+                alt="Validation and optimization"
+                className="card-image"
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
           </div>
         </div>
 
