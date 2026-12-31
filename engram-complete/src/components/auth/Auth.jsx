@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./styles.css";
 
@@ -12,6 +12,18 @@ const Auth = () => {
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [isSigningUp, setIsSigningUp] = useState(false);
   const navigate = useNavigate();
+  const signInHeadingRef = useRef(null);
+  const signUpHeadingRef = useRef(null);
+  const prevSignInRef = useRef(signIn);
+
+  useEffect(() => {
+    if (prevSignInRef.current === signIn) {
+      return;
+    }
+    prevSignInRef.current = signIn;
+    const target = signIn ? signInHeadingRef.current : signUpHeadingRef.current;
+    target?.focus();
+  }, [signIn]);
 
   const clearMessage = () => {
     setMessage("");
@@ -104,10 +116,16 @@ const Auth = () => {
   return (
     <div className="auth-page-wrapper">
       <div className="auth-container">
-        <div className={`panel sign-up-container ${!signIn ? "active" : ""}`}>
+        <div
+          className={`panel sign-up-container ${!signIn ? "active" : ""}`}
+          inert={signIn ? "" : undefined}
+          aria-hidden={signIn}
+        >
           <form onSubmit={handleSignUp}>
             {message && <div className={`message-box ${messageType}`}>{message}</div>}
-            <h1 className="auth-title">Create Account</h1>
+            <h1 className="auth-title" tabIndex={-1} ref={signUpHeadingRef}>
+              Create Account
+            </h1>
             <div className="input-group">
               <input
                 type="text"
@@ -154,10 +172,16 @@ const Auth = () => {
           </form>
         </div>
 
-        <div className={`panel sign-in-container ${signIn ? "active" : ""}`}>
+        <div
+          className={`panel sign-in-container ${signIn ? "active" : ""}`}
+          inert={!signIn ? "" : undefined}
+          aria-hidden={!signIn}
+        >
           <form onSubmit={handleSignIn}>
             {message && <div className={`message-box ${messageType}`}>{message}</div>}
-            <h1 className="auth-title">Sign In</h1>
+            <h1 className="auth-title" tabIndex={-1} ref={signInHeadingRef}>
+              Sign In
+            </h1>
             <div className="input-group">
               <input
                 type="email"
@@ -201,7 +225,11 @@ const Auth = () => {
 
         <div className={`overlay-container ${!signIn ? "right-panel-active" : ""}`}>
           <div className="overlay">
-            <div className="overlay-panel overlay-left">
+            <div
+              className="overlay-panel overlay-left"
+              inert={signIn ? "" : undefined}
+              aria-hidden={signIn}
+            >
               <h1 className="overlay-title">Hello!</h1>
               <p>Enter your details and start your journey with Engram</p>
               <button
@@ -212,7 +240,11 @@ const Auth = () => {
               </button>
             </div>
 
-            <div className="overlay-panel overlay-right">
+            <div
+              className="overlay-panel overlay-right"
+              inert={!signIn ? "" : undefined}
+              aria-hidden={!signIn}
+            >
               <h1 className="overlay-title">Welcome Back</h1>
               <p>Access your Engram account and continue your journey</p>
               <button
