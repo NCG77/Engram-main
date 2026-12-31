@@ -2,6 +2,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const connectToMongo = require("./db");
+const { createCorsOptions } = require("./utils/cors");
 const userRoutes = require("./routes/userRoute");
 const diaryRoutes = require("./routes/diaryRoute");
 const auraRoutes = require("./routes/auraRoute");
@@ -14,23 +15,7 @@ const app = express();
 
 app.set("trust proxy", 1);
 
-const allowedOrigins = [
-  process.env.FRONTEND_URL,
-  "http://localhost:5173",
-  "http://localhost:3000",
-].filter(Boolean);
-
-app.use(
-  cors({
-    origin(origin, callback) {
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(null, false);
-    },
-    credentials: true,
-  }),
-);
+app.use(cors(createCorsOptions()));
 app.use(express.json({ limit: "1mb" }));
 
 connectToMongo().catch((err) => {
