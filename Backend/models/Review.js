@@ -21,4 +21,6 @@ const ReviewSchema = new Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
+ReviewSchema.index({ user: 1, createdAt: -1 });
+
 module.exports = mongoose.model("Review", ReviewSchema);
