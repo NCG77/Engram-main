@@ -1,0 +1,34 @@
+/* Shared resets and keyboard focus styles for semantic button and link controls.
+   :where() keeps reset specificity at 0 so component-specific classes always win. */
+
+:where(.semantic-control-reset) {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+:where(.semantic-brand-control) {
+  display: inline-flex;
+  align-items: center;
+}
+
+:where(.semantic-nav-action) {
+  display: inline-flex;
+  align-items: center;
+}
+
+.semantic-focusable:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 4px;
+}

@@ -86,6 +86,7 @@ const X = ({ size = 18 }) => (
     <path d="M6 6l12 12" />
   </svg>
 );
+import "../common/SemanticControls.css";
 import "./DiaryApp.css";
 
 const ThemeToggle = ({ isDarkMode, toggleTheme }) => {
@@ -221,14 +222,15 @@ const DiarySidebar = ({ entries, onSelectEntry, isDarkMode }) => {
         <p className="no-entries-message">No entries yet. Start writing!</p>
       ) : (
         entries.map((entry) => (
-          <div
+          <button
             key={entry._id}
-            className="journal-entry"
+            type="button"
+            className="journal-entry semantic-focusable"
             onClick={() => onSelectEntry(entry)}
           >
-            <h3 className="entry-item-title">{entry.title || "Untitled"}</h3>
-            <p className="entry-item-date">{formatDateTime(entry.createdAt)}</p>
-          </div>
+            <span className="entry-item-title">{entry.title || "Untitled"}</span>
+            <span className="entry-item-date">{formatDateTime(entry.createdAt)}</span>
+          </button>
         ))
       )}
     </div>
@@ -265,13 +267,6 @@ const DiaryApp = () => {
       setIsDarkMode(true);
     }
 
-    return () => {
-      document.body.classList.remove("dark-mode", "light-mode");
-      document.body.removeAttribute("data-theme");
-      document.body.style.backgroundColor = "";
-      document.body.style.color = "";
-    };
-
     (async () => {
       try {
         const data = await getDiaryEntries();
@@ -283,6 +278,13 @@ const DiaryApp = () => {
         );
       }
     })();
+
+    return () => {
+      document.body.classList.remove("dark-mode", "light-mode");
+      document.body.removeAttribute("data-theme");
+      document.body.style.backgroundColor = "";
+      document.body.style.color = "";
+    };
   }, []);
 
   const toggleTheme = () => {
