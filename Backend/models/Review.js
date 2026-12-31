@@ -16,8 +16,8 @@ const ReviewSchema = new Schema({
   },
   // 0-10 = "this sounded like me" (PersonaChat-style overall likeness).
   overallLikeness: { type: Number, min: 0, max: 10 },
-  thoughtsFeedback: { type: String, default: "" },
-  comments: { type: String, default: "" },
+  thoughtsFeedback: { type: String, default: "", maxlength: 2000 },
+  comments: { type: String, default: "", maxlength: 2000 },
   createdAt: { type: Date, default: Date.now },
 });
 

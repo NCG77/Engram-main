@@ -7,6 +7,7 @@ const STOPWORDS = new Set(
 );
 
 const TOP_K = 4;
+const MAX_MEMORY_DIARY_ENTRIES = 200;
 const MAX_SNIPPET = 420;
 const RECENCY_HALF_LIFE_DAYS = 30;
 const RELEVANCE_WEIGHT = 0.7;
@@ -62,7 +63,10 @@ function snippet(text) {
 }
 
 async function retrieveMemories(userId, query, limit = TOP_K) {
-  const diaries = await Diary.find({ userId }).sort({ createdAt: -1 }).lean();
+  const diaries = await Diary.find({ userId })
+    .sort({ createdAt: -1 })
+    .limit(MAX_MEMORY_DIARY_ENTRIES)
+    .lean();
   if (!diaries.length) return [];
 
   const queryTf = termFrequency(tokenize(query));
@@ -95,4 +99,5 @@ module.exports = {
   retrieveMemories,
   tokenize,
   recencyScore,
+  MAX_MEMORY_DIARY_ENTRIES,
 };

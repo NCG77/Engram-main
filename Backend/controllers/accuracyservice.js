@@ -35,11 +35,15 @@ function traitBreakdown(reviews) {
   return breakdown;
 }
 
+const MAX_REVIEWS_FOR_ACCURACY = 200;
+
 async function recomputeAccuracy(userId) {
   if (!userId) return null;
 
   const [reviews, turns] = await Promise.all([
-    Review.find({ user: userId }).sort({ createdAt: -1 }),
+    Review.find({ user: userId })
+      .sort({ createdAt: -1 })
+      .limit(MAX_REVIEWS_FOR_ACCURACY),
     TurnEval.find({ userId }).sort({ createdAt: -1 }).limit(80),
   ]);
 
@@ -103,4 +107,4 @@ async function recomputeAccuracy(userId) {
   );
 }
 
-module.exports = { recomputeAccuracy };
+module.exports = { recomputeAccuracy, MAX_REVIEWS_FOR_ACCURACY };
