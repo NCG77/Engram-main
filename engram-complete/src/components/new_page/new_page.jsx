@@ -100,10 +100,16 @@ const PixelCanvasDOM = ({ gap, speed, colors, noFocus }) => {
   }, []);
 
   useEffect(() => {
-    if (!containerRef.current || !isVisible) return;
+    const container = containerRef.current;
+    if (!container) return;
+
+    if (!isVisible) {
+      container.replaceChildren();
+      return;
+    }
 
     const pixelCanvas = document.createElement('pixel-canvas');
-    if (isMobile || !isVisible) {
+    if (isMobile) {
       pixelCanvas.dataset.speed = '0';
     } else {
       if (gap) pixelCanvas.dataset.gap = gap;
@@ -111,8 +117,15 @@ const PixelCanvasDOM = ({ gap, speed, colors, noFocus }) => {
     }
     if (colors) pixelCanvas.dataset.colors = colors;
     if (noFocus) pixelCanvas.dataset.noFocus = '';
-    containerRef.current.innerHTML = '';
-    containerRef.current.appendChild(pixelCanvas);
+    container.replaceChildren(pixelCanvas);
+
+    return () => {
+      if (pixelCanvas.parentNode === container) {
+        container.removeChild(pixelCanvas);
+      } else {
+        container.replaceChildren();
+      }
+    };
   }, [gap, speed, colors, noFocus, isMobile, isVisible]);
 
   return (
@@ -146,6 +159,7 @@ if (typeof window !== 'undefined') {
       constructor() {
         super();
         this.attachShadow({ mode: 'open' });
+        this._timers = new Set();
       }
 
       get colors() {
@@ -164,7 +178,7 @@ if (typeof window !== 'undefined') {
       }
 
       get speed() {
-        const value = this.dataset.speed || 15;
+        const value = this.dataset.speed ?? 15;
         const min = 0;
         const max = 100;
         const throttle = 0.0008;
@@ -178,26 +192,54 @@ if (typeof window !== 'undefined') {
       }
 
       connectedCallback() {
-        const canvas = document.createElement('canvas');
-        const sheet = new CSSStyleSheet();
-        this._parent = this.parentNode;
-        sheet.replaceSync(PixelCanvasElement.css);
-        this.shadowRoot.adoptedStyleSheets = [sheet];
-        this.shadowRoot.append(canvas);
-        this.canvas = this.shadowRoot.querySelector('canvas');
-        this.ctx = this.canvas.getContext('2d', { willReadFrequently: false });
+        if (!this.canvas) {
+          const canvas = document.createElement('canvas');
+          const sheet = new CSSStyleSheet();
+          sheet.replaceSync(PixelCanvasElement.css);
+          this.shadowRoot.adoptedStyleSheets = [sheet];
+          this.shadowRoot.append(canvas);
+          this.canvas = this.shadowRoot.querySelector('canvas');
+          this.ctx = this.canvas.getContext('2d', { willReadFrequently: false });
+        }
+
+        this._parent =
+          this.closest('.workspace-card-link') ||
+          this.closest('.workspace-card');
         this.timeInterval = 1000 / 30;
         this.timePrevious = performance.now();
         this.reducedMotion = window.matchMedia(
           '(prefers-reduced-motion: reduce)'
         ).matches;
         this._animationActive = false;
-        setTimeout(() => this.init(), 10);
+        this._isVisible = true;
+        this.animation = null;
+
+        this.init();
+
         this.resizeObserver = new ResizeObserver(() => {
+          if (!this.isConnected) return;
           this.init();
-          this.handleAnimation('appear');
         });
         this.resizeObserver.observe(this);
+
+        this.intersectionObserver = new IntersectionObserver(
+          ([entry]) => {
+            this._isVisible = Boolean(entry && entry.isIntersecting);
+            if (!this._isVisible) {
+              this.stopAnimation(true);
+            }
+          },
+          { threshold: 0 }
+        );
+        this.intersectionObserver.observe(this);
+
+        this._onVisibilityChange = () => {
+          if (document.hidden) {
+            this.stopAnimation(true);
+          }
+        };
+        document.addEventListener('visibilitychange', this._onVisibilityChange);
+
         if (this._parent) {
           this._parent.addEventListener('mouseenter', this);
           this._parent.addEventListener('mouseleave', this);
@@ -205,12 +247,31 @@ if (typeof window !== 'undefined') {
             this._parent.addEventListener('focusin', this);
             this._parent.addEventListener('focusout', this);
           }
-          setTimeout(() => this.handleAnimation('disappear'), 10);
         }
       }
 
       disconnectedCallback() {
-        if (this.resizeObserver) this.resizeObserver.disconnect();
+        if (this._timers) {
+          for (const timerId of this._timers) {
+            clearTimeout(timerId);
+          }
+          this._timers.clear();
+        }
+        if (this.resizeObserver) {
+          this.resizeObserver.disconnect();
+          this.resizeObserver = null;
+        }
+        if (this.intersectionObserver) {
+          this.intersectionObserver.disconnect();
+          this.intersectionObserver = null;
+        }
+        if (this._onVisibilityChange) {
+          document.removeEventListener(
+            'visibilitychange',
+            this._onVisibilityChange
+          );
+          this._onVisibilityChange = null;
+        }
         if (this._parent) {
           this._parent.removeEventListener('mouseenter', this);
           this._parent.removeEventListener('mouseleave', this);
@@ -219,7 +280,7 @@ if (typeof window !== 'undefined') {
             this._parent.removeEventListener('focusout', this);
           }
         }
-        if (this.animation) cancelAnimationFrame(this.animation);
+        this.stopAnimation(true);
         delete this._parent;
       }
 
@@ -248,12 +309,52 @@ if (typeof window !== 'undefined') {
         this.handleAnimation('disappear');
       }
 
+      stopAnimation(clearCanvas = false) {
+        if (this.animation) {
+          cancelAnimationFrame(this.animation);
+          this.animation = null;
+        }
+        this._animationActive = false;
+        if (clearCanvas && this.ctx && this.canvas) {
+          this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+          if (this.pixels) {
+            for (let i = 0; i < this.pixels.length; i++) {
+              this.pixels[i].size = 0;
+              this.pixels[i].counter = 0;
+              this.pixels[i].isShimmer = false;
+              this.pixels[i].isReverse = false;
+              this.pixels[i].isIdle = true;
+            }
+          }
+        }
+      }
+
       handleAnimation(name) {
-        if (this.animation) cancelAnimationFrame(this.animation);
+        if (name === 'disappear' && !this._animationActive) {
+          this.stopAnimation(false);
+          return;
+        }
+        if (this.animation) {
+          cancelAnimationFrame(this.animation);
+          this.animation = null;
+        }
+        if (
+          this.reducedMotion ||
+          this.speed <= 0 ||
+          !this.isConnected ||
+          !this._isVisible ||
+          document.hidden
+        ) {
+          this.stopAnimation(true);
+          return;
+        }
+        this._animationActive = true;
+        this.timePrevious = performance.now();
         this.animation = requestAnimationFrame(() => this.animate(name));
       }
 
       init() {
+        if (!this.isConnected || !this.canvas) return;
         const rect = this.getBoundingClientRect();
         const width = Math.floor(rect.width) || 300;
         const height = Math.floor(rect.height) || 400;
@@ -288,6 +389,17 @@ if (typeof window !== 'undefined') {
       }
 
       animate(fnName) {
+        if (
+          !this.isConnected ||
+          !this._isVisible ||
+          document.hidden ||
+          this.reducedMotion ||
+          this.speed <= 0
+        ) {
+          this.stopAnimation(true);
+          return;
+        }
+
         const timeNow = performance.now();
         const timePassed = timeNow - this.timePrevious;
 
@@ -301,7 +413,10 @@ if (typeof window !== 'undefined') {
 
         if (!this.pixels || this.pixels.length === 0) {
           this.createPixels();
-          return;
+          if (!this.pixels || this.pixels.length === 0) {
+            this.stopAnimation(false);
+            return;
+          }
         }
 
         let allIdle = true;
@@ -315,8 +430,7 @@ if (typeof window !== 'undefined') {
         }
 
         if (allIdle && fnName === 'disappear') {
-          cancelAnimationFrame(this.animation);
-          this._animationActive = false;
+          this.stopAnimation(false);
           return;
         }
 
