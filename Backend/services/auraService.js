@@ -16,6 +16,7 @@ const FALLBACK_PERSONALITY = {
   Style: { Description: "Speaks in short, personal first-person sentences." },
 };
 
+const MAX_AURA_DIARY_ENTRIES = 30;
 const inFlight = new Map();
 
 async function updateAuraForUser(userId) {
@@ -25,11 +26,14 @@ async function updateAuraForUser(userId) {
   }
 
   const job = (async () => {
-    const diaries = await Diary.find({ userId }).sort({ createdAt: 1 });
-    if (!diaries.length) {
+    const recentDiaries = await Diary.find({ userId })
+      .sort({ createdAt: -1 })
+      .limit(MAX_AURA_DIARY_ENTRIES);
+    if (!recentDiaries.length) {
       return null;
     }
 
+    const diaries = recentDiaries.reverse();
     const payload = diaries.map((entry) => ({
       text: entry.content,
       date: entry.createdAt,
@@ -70,4 +74,5 @@ async function updateAuraForUser(userId) {
 module.exports = {
   updateAuraForUser,
   FALLBACK_PERSONALITY,
+  MAX_AURA_DIARY_ENTRIES,
 };

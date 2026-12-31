@@ -9,6 +9,7 @@ const reviewRoutes = require("./routes/review");
 const accuracyRoutes = require("./routes/accuracy");
 const chatRoutes = require("./routes/chat");
 const sessionRoutes = require("./routes/sessionRoute");
+const { apiLimiter } = require("./middleware/rateLimiter");
 
 const app = express();
 
@@ -31,17 +32,20 @@ app.use(
     credentials: true,
   }),
 );
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "100kb" }));
 
-connectToMongo().catch((err) => {
-  console.error("❌ MongoDB connection error:", err.message);
-  console.error("API is up, but login, diary, and chat need a reachable MONGO_URI.");
-});
+if (process.env.NODE_ENV !== "test") {
+  connectToMongo().catch((err) => {
+    console.error("❌ MongoDB connection error:", err.message);
+    console.error("API is up, but login, diary, and chat need a reachable MONGO_URI.");
+  });
+}
 
 app.get("/", (req, res) => {
   res.status(200).json({ message: "Engram API is running successfully! 🚀" });
 });
 
+app.use("/api", apiLimiter);
 app.use("/api/users", userRoutes);
 app.use("/api/diary", diaryRoutes);
 app.use("/api/aura", auraRoutes);
@@ -57,6 +61,9 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
   if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
     return res.status(400).json({ error: "Invalid JSON body" });
+  }
+  if (err.type === "entity.too.large" || err.status === 413) {
+    return res.status(413).json({ error: "Request payload too large" });
   }
   console.error("Unhandled error:", err);
   res.status(err.status || 500).json({ error: "Internal server error" });

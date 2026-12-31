@@ -12,6 +12,7 @@ const REQUIRED_TRAITS = [
   "agreeableness",
   "neuroticism",
 ];
+const MAX_REVIEW_TEXT_LENGTH = 2000;
 
 function readOptionalRating(value) {
   if (value === undefined || value === null || value === "") return undefined;
@@ -20,10 +21,36 @@ function readOptionalRating(value) {
   return number;
 }
 
+function validateOptionalText(value, fieldName) {
+  if (value === undefined || value === null) return { value: "" };
+  if (typeof value !== "string") {
+    return { error: `${fieldName} must be a string` };
+  }
+  if (value.length > MAX_REVIEW_TEXT_LENGTH) {
+    return {
+      error: `${fieldName} must be at most ${MAX_REVIEW_TEXT_LENGTH} characters`,
+    };
+  }
+  return { value };
+}
+
 router.post("/", authenticateUser, async (req, res) => {
   try {
     const { ratings, thoughtsFeedback, comments, overallLikeness, sessionId } =
       req.body;
+
+    const thoughtsResult = validateOptionalText(
+      thoughtsFeedback,
+      "thoughtsFeedback",
+    );
+    if (thoughtsResult.error) {
+      return res.status(400).json({ error: thoughtsResult.error });
+    }
+
+    const commentsResult = validateOptionalText(comments, "comments");
+    if (commentsResult.error) {
+      return res.status(400).json({ error: commentsResult.error });
+    }
 
     const likeness = readOptionalRating(overallLikeness);
     if (overallLikeness !== undefined && Number.isNaN(likeness)) {
@@ -61,8 +88,8 @@ router.post("/", authenticateUser, async (req, res) => {
       sessionId: sessionId && isValidObjectId(sessionId) ? sessionId : undefined,
       ratings: normalizedRatings,
       overallLikeness: likeness,
-      thoughtsFeedback,
-      comments,
+      thoughtsFeedback: thoughtsResult.value,
+      comments: commentsResult.value,
     });
 
     const accuracy = await recomputeAccuracy(req.userId);
@@ -79,6 +106,9 @@ router.post("/", authenticateUser, async (req, res) => {
         : null,
     });
   } catch (err) {
+    if (err.name === "ValidationError") {
+      return res.status(400).json({ error: "Invalid review payload" });
+    }
     console.error("Review save error:", err);
     res.status(500).json({ error: "Failed to save review" });
   }

@@ -12,10 +12,12 @@ const diarySchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: "Untitled",
+      maxlength: 200,
     },
     content: {
       type: String,
       required: true,
+      maxlength: 10000,
     },
   },
   { timestamps: true },

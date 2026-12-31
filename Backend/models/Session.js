@@ -12,18 +12,25 @@ const sessionSchema = new mongoose.Schema(
       type: String,
       default: "New Chat",
       trim: true,
+      maxlength: 200,
     },
     tokens: {
       type: Number,
       default: 0,
       min: 0,
     },
-    messages: [
-      {
-        role: { type: String, enum: ["user", "assistant"], required: true },
-        content: { type: String, required: true },
+    messages: {
+      type: [
+        {
+          role: { type: String, enum: ["user", "assistant"], required: true },
+          content: { type: String, required: true, maxlength: 4000 },
+        },
+      ],
+      validate: {
+        validator: (arr) => !Array.isArray(arr) || arr.length <= 100,
+        message: "Messages cannot exceed 100 items",
       },
-    ],
+    },
   },
   { timestamps: true },
 );
