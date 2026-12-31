@@ -23,13 +23,40 @@ function sanitizeMessages(messages) {
 
 router.get("/", authMiddleware, async (req, res) => {
   try {
-    const sessions = await Session.find({ userId: req.userId }).sort({
-      updatedAt: -1,
-    });
+    const sessions = await Session.find({ userId: req.userId })
+      .select("-messages")
+      .sort({ updatedAt: -1 })
+      .lean();
     res.json({ sessions });
   } catch (err) {
     console.error("Error fetching sessions:", err);
     res.status(500).json({ error: "Failed to fetch chat history." });
+  }
+});
+
+router.get("/:id", authMiddleware, async (req, res) => {
+  try {
+    if (!isValidObjectId(req.params.id)) {
+      return res
+        .status(404)
+        .json({ error: "Session not found or unauthorized." });
+    }
+
+    const session = await Session.findOne({
+      _id: req.params.id,
+      userId: req.userId,
+    }).lean();
+
+    if (!session) {
+      return res
+        .status(404)
+        .json({ error: "Session not found or unauthorized." });
+    }
+
+    res.json(session);
+  } catch (err) {
+    console.error("Error fetching session:", err);
+    res.status(500).json({ error: "Failed to fetch session." });
   }
 });
 
@@ -48,6 +75,57 @@ router.post("/", authMiddleware, async (req, res) => {
   } catch (err) {
     console.error("Error creating session:", err);
     res.status(500).json({ error: "Failed to create new session." });
+  }
+});
+
+router.post("/:id/messages", authMiddleware, async (req, res) => {
+  try {
+    if (!isValidObjectId(req.params.id)) {
+      return res
+        .status(404)
+        .json({ error: "Session not found or unauthorized." });
+    }
+
+    const { messages, tokens } = req.body;
+    const sanitized = sanitizeMessages(messages);
+
+    if (sanitized.length === 0) {
+      return res
+        .status(400)
+        .json({ error: "At least one valid message is required." });
+    }
+
+    const setUpdate = { updatedAt: new Date() };
+    if (tokens !== undefined) {
+      setUpdate.tokens = Number(tokens) > 0 ? Number(tokens) : 0;
+    }
+
+    const updatedSession = await Session.findOneAndUpdate(
+      { _id: req.params.id, userId: req.userId },
+      {
+        $push: { messages: { $each: sanitized } },
+        $set: setUpdate,
+      },
+      { new: true },
+    )
+      .select("_id title tokens updatedAt")
+      .lean();
+
+    if (!updatedSession) {
+      return res
+        .status(404)
+        .json({ error: "Session not found or unauthorized." });
+    }
+
+    res.json({
+      _id: updatedSession._id,
+      title: updatedSession.title,
+      tokens: updatedSession.tokens,
+      updatedAt: updatedSession.updatedAt,
+    });
+  } catch (err) {
+    console.error("Error appending session messages:", err);
+    res.status(500).json({ error: "Failed to append messages to session." });
   }
 });
 
@@ -74,11 +152,18 @@ router.put("/:id", authMiddleware, async (req, res) => {
       return res.status(400).json({ error: "No valid fields to update." });
     }
 
-    const updatedSession = await Session.findOneAndUpdate(
+    const includeMessages = req.query.includeMessages === "true";
+    let query = Session.findOneAndUpdate(
       { _id: req.params.id, userId: req.userId },
       { $set: update },
       { new: true },
     );
+
+    if (!includeMessages) {
+      query = query.select("-messages");
+    }
+
+    const updatedSession = await query.lean();
 
     if (!updatedSession) {
       return res
