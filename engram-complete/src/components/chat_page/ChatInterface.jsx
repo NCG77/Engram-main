@@ -1,6 +1,14 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import "./ChatInterface.css";
+
+const HISTORY_LEFT_STYLE = {
+  display: "flex",
+  gap: "10px",
+  alignItems: "flex-start",
+};
+
+const HISTORY_ICON_STYLE = { marginTop: "2px" };
 
 const QUALITY_METRICS = [
   {
@@ -40,7 +48,7 @@ function qualityTone(value) {
   return "low";
 }
 
-function AccuracyBreakdown({ accuracy }) {
+const AccuracyBreakdown = React.memo(function AccuracyBreakdown({ accuracy }) {
   const breakdown = accuracy?.breakdown || {};
   const samples = accuracy?.sampleCounts || {};
   const reviews = Number(samples.reviews) || 0;
@@ -90,11 +98,253 @@ function AccuracyBreakdown({ accuracy }) {
       )}
     </div>
   );
-}
+});
+
+const SidebarSessionList = React.memo(function SidebarSessionList({
+  chatHistory,
+  activeSessionId,
+  onSelectSession,
+  onDeleteSession,
+}) {
+  return chatHistory.map((session) => (
+    <div
+      key={session._id}
+      className={`history-item ${activeSessionId === session._id ? "active" : ""}`}
+      onClick={() => onSelectSession(session)}
+    >
+      <div className="history-left" style={HISTORY_LEFT_STYLE}>
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          style={HISTORY_ICON_STYLE}
+        >
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <div className="history-details">
+          <span className="history-title">{session.title}</span>
+          <span className="history-tokens">{session.tokens} Tokens</span>
+        </div>
+      </div>
+      <button
+        className="delete-session-btn"
+        onClick={(e) => onDeleteSession(e, session._id)}
+        title="Delete Chat"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+      </button>
+    </div>
+  ));
+});
+
+const ChatMessageList = React.memo(function ChatMessageList({
+  messages,
+  copiedIndex,
+  onRateLikeness,
+  onCopyToClipboard,
+}) {
+  return messages.map((message, index) => (
+    <div key={index} className={`message-wrapper ${message.role}`}>
+      <div className="message-card">
+        {message.role === "assistant" && (
+          <div className="message-header">
+            <span className="model-tag">engram/personality-model</span>
+          </div>
+        )}
+
+        <div className="message-content">{message.content}</div>
+
+        {message.role === "assistant" && message.turnScores && (
+          <div className="reply-quality">
+            <span
+              className={`quality-pill ${
+                message.turnScores.memoriesUsed
+                  ? qualityTone(message.turnScores.memoryGrounding)
+                  : "muted"
+              }`}
+              title="How much this reply used matching diary memories"
+            >
+              Memory{" "}
+              {message.turnScores.memoriesUsed
+                ? `${Number(message.turnScores.memoryGrounding).toFixed(0)}%`
+                : "none"}
+            </span>
+            <span
+              className={`quality-pill ${qualityTone(message.turnScores.inCharacter)}`}
+              title="Whether the reply stayed in character"
+            >
+              Character {Number(message.turnScores.inCharacter).toFixed(0)}%
+            </span>
+          </div>
+        )}
+
+        {message.role === "assistant" && (
+          <div className="message-actions">
+            <button
+              className={`action-icon ${message.ratedLikeness >= 7 ? "active-up" : ""}`}
+              title="This sounded like me"
+              onClick={() => onRateLikeness(9, index)}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"></path>
+                <path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
+              </svg>
+            </button>
+            <button
+              className={`action-icon ${message.ratedLikeness != null && message.ratedLikeness <= 4 ? "active-down" : ""}`}
+              title="This did not sound like me"
+              onClick={() => onRateLikeness(2, index)}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3z"></path>
+                <path d="M17 2h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"></path>
+              </svg>
+            </button>
+            <button
+              onClick={() => onCopyToClipboard(message.content, index)}
+              className="action-icon"
+              title="Copy text"
+            >
+              {copiedIndex === index ? (
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              ) : (
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect
+                    x="9"
+                    y="9"
+                    width="13"
+                    height="13"
+                    rx="2"
+                    ry="2"
+                  ></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              )}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  ));
+});
+
+const ChatComposer = React.memo(function ChatComposer({
+  onSend,
+  loading,
+  resetKey,
+}) {
+  const [input, setInput] = useState("");
+
+  useEffect(() => {
+    setInput("");
+  }, [resetKey]);
+
+  const handleSubmit = () => {
+    const trimmed = input.trim();
+    if (loading || trimmed === "") return;
+    setInput("");
+    onSend(trimmed);
+  };
+
+  const handleKeyPress = (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSubmit();
+    }
+  };
+
+  const isDisabled = !input.trim() || loading;
+
+  return (
+    <div className="floating-input-wrapper">
+      <div className="input-box">
+        <textarea
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Enter a message..."
+          rows="1"
+          onKeyDown={handleKeyPress}
+        />
+        <div className="input-controls">
+          <button
+            onClick={handleSubmit}
+            disabled={isDisabled}
+            className={`send-btn ${isDisabled ? "disabled" : ""}`}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <line x1="12" y1="19" x2="12" y2="5"></line>
+              <polyline points="5 12 12 5 19 12"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+});
 
 const ChatInterface = () => {
   const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState("");
+  const [resetKey, setResetKey] = useState(0);
   const [loading, setLoading] = useState(false);
   const [personality, setPersonality] = useState(null);
   const [isDarkMode, setIsDarkMode] = useState(true);
@@ -127,7 +377,9 @@ const ChatInterface = () => {
       if (typeof import.meta !== "undefined" && import.meta.env) {
         url = import.meta.env.VITE_REACT_APP_BACKEND_BASEURL;
       }
-    } catch (e) {}
+    } catch (e) {
+      // Ignore environments where import.meta.env is unavailable
+    }
     return url || "http://localhost:5000";
   };
   const baseUrl = getBaseUrl();
@@ -232,143 +484,140 @@ const ChatInterface = () => {
     fetchHistory();
   }, [baseUrl]);
 
+  const scrollToBottom = useCallback(() => {
+    setTimeout(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, 100);
+  }, []);
+
   // Auto-scroll & Theme
   useEffect(() => {
     scrollToBottom();
-  }, [messages, loading]);
+  }, [messages, loading, scrollToBottom]);
 
   useEffect(() => {
     document.body.setAttribute("data-theme", isDarkMode ? "dark" : "light");
   }, [isDarkMode]);
 
-  const scrollToBottom = () => {
-    setTimeout(() => {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, 100);
-  };
-
   // SEND MESSAGE (UI Update + MongoDB Sync)
-  const sendMessage = async () => {
-    if (showWelcome) setShowWelcome(false);
-    if (input.trim() === "" || !personality) return;
+  const sendMessage = useCallback(
+    async (userText) => {
+      setShowWelcome(false);
+      if (!userText || userText.trim() === "" || !personality) return;
 
-    const userText = input;
-    const userMessage = { role: "user", content: userText };
+      const userMessage = { role: "user", content: userText };
 
-    setMessages((prev) => [...prev, userMessage]);
-    setInput("");
-    setLoading(true);
-    setError(null);
-    setTimeout(() => scrollToBottom(), 100);
+      setMessages((prev) => [...prev, userMessage]);
+      setLoading(true);
+      setError(null);
+      setTimeout(() => scrollToBottom(), 100);
 
-    try {
-      const token = localStorage.getItem("token");
+      try {
+        const token = localStorage.getItem("token");
 
-      // Get AI Response
-      const chatResponse = await fetch(`${baseUrl}/api/chat/send`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          userMessage: userText,
-          history: messages.map((m) => ({ role: m.role, content: m.content })),
-          sessionId: activeSessionId,
-        }),
-      });
-
-      if (!chatResponse.ok) {
-        const errorData = await chatResponse.json();
-        throw new Error(errorData.error || "Failed to get AI response");
-      }
-
-      const chatData = await chatResponse.json();
-      if (chatData.accuracy && typeof chatData.accuracy.overallScore === "number") {
-        setAccuracy(chatData.accuracy);
-      }
-      const botMessage = {
-        role: "assistant",
-        content: chatData.assistantMessage,
-        turnScores: chatData.turnScores || null,
-      };
-      const updatedMessages = [...messages, userMessage, botMessage];
-      setMessages(updatedMessages);
-
-      // Sync with MongoDB
-      const currentTokens = updatedMessages.length * 12;
-
-      if (!activeSessionId) {
-        // POST: Brand new session
-        const title =
-          userText.substring(0, 22) + (userText.length > 22 ? "..." : "");
-        const dbResponse = await fetch(`${baseUrl}/api/sessions`, {
+        // Get AI Response
+        const chatResponse = await fetch(`${baseUrl}/api/chat/send`, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            title,
-            messages: updatedMessages,
-            tokens: currentTokens,
+            userMessage: userText,
+            history: messages.map((m) => ({ role: m.role, content: m.content })),
+            sessionId: activeSessionId,
           }),
         });
 
-        if (dbResponse.ok) {
-          const savedSession = await dbResponse.json();
-          setActiveSessionId(savedSession._id);
-          setChatHistory((prev) => [savedSession, ...prev]);
+        if (!chatResponse.ok) {
+          const errorData = await chatResponse.json();
+          throw new Error(errorData.error || "Failed to get AI response");
         }
-      } else {
-        // PUT: Update existing session
-        const dbResponse = await fetch(
-          `${baseUrl}/api/sessions/${activeSessionId}`,
-          {
-            method: "PUT",
+
+        const chatData = await chatResponse.json();
+        if (
+          chatData.accuracy &&
+          typeof chatData.accuracy.overallScore === "number"
+        ) {
+          setAccuracy(chatData.accuracy);
+        }
+        const botMessage = {
+          role: "assistant",
+          content: chatData.assistantMessage,
+          turnScores: chatData.turnScores || null,
+        };
+        const updatedMessages = [...messages, userMessage, botMessage];
+        setMessages(updatedMessages);
+
+        // Sync with MongoDB
+        const currentTokens = updatedMessages.length * 12;
+
+        if (!activeSessionId) {
+          // POST: Brand new session
+          const title =
+            userText.substring(0, 22) + (userText.length > 22 ? "..." : "");
+          const dbResponse = await fetch(`${baseUrl}/api/sessions`, {
+            method: "POST",
             headers: {
               Authorization: `Bearer ${token}`,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
+              title,
               messages: updatedMessages,
               tokens: currentTokens,
             }),
-          },
-        );
+          });
 
-        if (dbResponse.ok) {
-          const updatedSession = await dbResponse.json();
-          setChatHistory((prev) =>
-            prev.map((session) =>
-              session._id === activeSessionId ? updatedSession : session,
-            ),
+          if (dbResponse.ok) {
+            const savedSession = await dbResponse.json();
+            setActiveSessionId(savedSession._id);
+            setChatHistory((prev) => [savedSession, ...prev]);
+          }
+        } else {
+          // PUT: Update existing session
+          const dbResponse = await fetch(
+            `${baseUrl}/api/sessions/${activeSessionId}`,
+            {
+              method: "PUT",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                messages: updatedMessages,
+                tokens: currentTokens,
+              }),
+            },
           );
+
+          if (dbResponse.ok) {
+            const updatedSession = await dbResponse.json();
+            setChatHistory((prev) =>
+              prev.map((session) =>
+                session._id === activeSessionId ? updatedSession : session,
+              ),
+            );
+          }
         }
+      } catch (error) {
+        console.error("Error during chat or DB save:", error);
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            content: `I'm sorry, I'm having trouble connecting to my thoughts right now. (${error.message})`,
+          },
+        ]);
+      } finally {
+        setLoading(false);
+        setTimeout(() => scrollToBottom(), 100);
       }
-    } catch (error) {
-      console.error("Error during chat or DB save:", error);
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: `I'm sorry, I'm having trouble connecting to my thoughts right now. (${error.message})`,
-        },
-      ]);
-    } finally {
-      setLoading(false);
-      setTimeout(() => scrollToBottom(), 100);
-    }
-  };
+    },
+    [activeSessionId, baseUrl, messages, personality, scrollToBottom],
+  );
 
-  const handleKeyPress = (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      sendMessage();
-    }
-  };
-
-  const copyToClipboard = async (text, index) => {
+  const copyToClipboard = useCallback(async (text, index) => {
     try {
       await navigator.clipboard.writeText(text);
       setCopiedIndex(index);
@@ -376,82 +625,88 @@ const ChatInterface = () => {
     } catch (err) {
       console.error("Failed to copy text: ", err);
     }
-  };
+  }, []);
 
   const toggleTheme = () => setIsDarkMode(!isDarkMode);
 
-  const rateLikeness = async (overallLikeness, index) => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
-    setMessages((prev) =>
-      prev.map((message, i) =>
-        i === index ? { ...message, ratedLikeness: overallLikeness } : message,
-      ),
-    );
-    try {
-      const response = await fetch(`${baseUrl}/api/reviews`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          overallLikeness,
-          sessionId: activeSessionId,
-        }),
-      });
-      if (!response.ok) return;
-      const data = await response.json();
-      if (data.accuracy && typeof data.accuracy.overallScore === "number") {
-        setAccuracy(data.accuracy);
+  const rateLikeness = useCallback(
+    async (overallLikeness, index) => {
+      const token = localStorage.getItem("token");
+      if (!token) return;
+      setMessages((prev) =>
+        prev.map((message, i) =>
+          i === index ? { ...message, ratedLikeness: overallLikeness } : message,
+        ),
+      );
+      try {
+        const response = await fetch(`${baseUrl}/api/reviews`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            overallLikeness,
+            sessionId: activeSessionId,
+          }),
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data.accuracy && typeof data.accuracy.overallScore === "number") {
+          setAccuracy(data.accuracy);
+        }
+      } catch (err) {
+        console.error("Failed to save likeness rating:", err);
       }
-    } catch (err) {
-      console.error("Failed to save likeness rating:", err);
-    }
-  };
+    },
+    [activeSessionId, baseUrl],
+  );
 
   // SESSION MANAGEMENT
-  const startNewConversation = () => {
+  const startNewConversation = useCallback(() => {
     setMessages([]);
-    setInput("");
+    setResetKey((k) => k + 1);
     setShowWelcome(true);
     setError(null);
     setCopiedIndex(null);
     setIsSidebarOpen(false);
     setActiveSessionId(null);
-  };
+  }, []);
 
-  const loadConversation = (sessionToLoad) => {
+  const loadConversation = useCallback((sessionToLoad) => {
     setMessages(sessionToLoad.messages || []);
     setActiveSessionId(sessionToLoad._id);
     setShowWelcome(false);
     setIsSidebarOpen(false);
-  };
+  }, []);
 
-  const deleteConversation = async (e, sessionId) => {
-    e.stopPropagation();
+  const deleteConversation = useCallback(
+    async (e, sessionId) => {
+      e.stopPropagation();
 
-    setChatHistory((prev) =>
-      prev.filter((session) => session._id !== sessionId),
-    );
+      setChatHistory((prev) =>
+        prev.filter((session) => session._id !== sessionId),
+      );
 
-    if (activeSessionId === sessionId) {
-      setMessages([]);
-      setInput("");
-      setShowWelcome(true);
-      setActiveSessionId(null);
-    }
+      if (activeSessionId === sessionId) {
+        setMessages([]);
+        setResetKey((k) => k + 1);
+        setShowWelcome(true);
+        setActiveSessionId(null);
+      }
 
-    try {
-      const token = localStorage.getItem("token");
-      await fetch(`${baseUrl}/api/sessions/${sessionId}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-    } catch (err) {
-      console.error("Failed to delete session from DB:", err);
-    }
-  };
+      try {
+        const token = localStorage.getItem("token");
+        await fetch(`${baseUrl}/api/sessions/${sessionId}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch (err) {
+        console.error("Failed to delete session from DB:", err);
+      }
+    },
+    [activeSessionId, baseUrl],
+  );
 
   // UI RENDERS
   if (error && !personality) {
@@ -556,14 +811,7 @@ const ChatInterface = () => {
         <div className="sidebar-content">
           {!activeSessionId && (
             <div className="history-item active">
-              <div
-                className="history-left"
-                style={{
-                  display: "flex",
-                  gap: "10px",
-                  alignItems: "flex-start",
-                }}
-              >
+              <div className="history-left" style={HISTORY_LEFT_STYLE}>
                 <svg
                   width="14"
                   height="14"
@@ -571,7 +819,7 @@ const ChatInterface = () => {
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2"
-                  style={{ marginTop: "2px" }}
+                  style={HISTORY_ICON_STYLE}
                 >
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
@@ -585,59 +833,12 @@ const ChatInterface = () => {
             </div>
           )}
 
-          {chatHistory.map((session) => (
-            <div
-              key={session._id}
-              className={`history-item ${activeSessionId === session._id ? "active" : ""}`}
-              onClick={() => loadConversation(session)}
-            >
-              <div
-                className="history-left"
-                style={{
-                  display: "flex",
-                  gap: "10px",
-                  alignItems: "flex-start",
-                }}
-              >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  style={{ marginTop: "2px" }}
-                >
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                </svg>
-                <div className="history-details">
-                  <span className="history-title">{session.title}</span>
-                  <span className="history-tokens">
-                    {session.tokens} Tokens
-                  </span>
-                </div>
-              </div>
-              <button
-                className="delete-session-btn"
-                onClick={(e) => deleteConversation(e, session._id)}
-                title="Delete Chat"
-              >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polyline points="3 6 5 6 21 6"></polyline>
-                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                </svg>
-              </button>
-            </div>
-          ))}
+          <SidebarSessionList
+            chatHistory={chatHistory}
+            activeSessionId={activeSessionId}
+            onSelectSession={loadConversation}
+            onDeleteSession={deleteConversation}
+          />
 
           <button className="new-chat-btn" onClick={startNewConversation}>
             <span>+ New Conversation</span>
@@ -778,130 +979,12 @@ const ChatInterface = () => {
               </div>
             )}
 
-            {messages.map((message, index) => (
-              <div key={index} className={`message-wrapper ${message.role}`}>
-                <div className="message-card">
-                  {message.role === "assistant" && (
-                    <div className="message-header">
-                      <span className="model-tag">
-                        engram/personality-model
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="message-content">{message.content}</div>
-
-                  {message.role === "assistant" && message.turnScores && (
-                    <div className="reply-quality">
-                      <span
-                        className={`quality-pill ${
-                          message.turnScores.memoriesUsed
-                            ? qualityTone(message.turnScores.memoryGrounding)
-                            : "muted"
-                        }`}
-                        title="How much this reply used matching diary memories"
-                      >
-                        Memory{" "}
-                        {message.turnScores.memoriesUsed
-                          ? `${Number(message.turnScores.memoryGrounding).toFixed(0)}%`
-                          : "none"}
-                      </span>
-                      <span
-                        className={`quality-pill ${qualityTone(message.turnScores.inCharacter)}`}
-                        title="Whether the reply stayed in character"
-                      >
-                        Character{" "}
-                        {Number(message.turnScores.inCharacter).toFixed(0)}%
-                      </span>
-                    </div>
-                  )}
-
-                  {message.role === "assistant" && (
-                    <div className="message-actions">
-                      <button
-                        className={`action-icon ${message.ratedLikeness >= 7 ? "active-up" : ""}`}
-                        title="This sounded like me"
-                        onClick={() => rateLikeness(9, index)}
-                      >
-                        <svg
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"></path>
-                          <path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
-                        </svg>
-                      </button>
-                      <button
-                        className={`action-icon ${message.ratedLikeness != null && message.ratedLikeness <= 4 ? "active-down" : ""}`}
-                        title="This did not sound like me"
-                        onClick={() => rateLikeness(2, index)}
-                      >
-                        <svg
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3z"></path>
-                          <path d="M17 2h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"></path>
-                        </svg>
-                      </button>
-                      <button
-                        onClick={() => copyToClipboard(message.content, index)}
-                        className="action-icon"
-                        title="Copy text"
-                      >
-                        {copiedIndex === index ? (
-                          <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <polyline points="20 6 9 17 4 12"></polyline>
-                          </svg>
-                        ) : (
-                          <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <rect
-                              x="9"
-                              y="9"
-                              width="13"
-                              height="13"
-                              rx="2"
-                              ry="2"
-                            ></rect>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                          </svg>
-                        )}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
+            <ChatMessageList
+              messages={messages}
+              copiedIndex={copiedIndex}
+              onRateLikeness={rateLikeness}
+              onCopyToClipboard={copyToClipboard}
+            />
 
             {loading && (
               <div className="message-wrapper assistant">
@@ -923,36 +1006,11 @@ const ChatInterface = () => {
           </div>
         </div>
 
-        <div className="floating-input-wrapper">
-          <div className="input-box">
-            <textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Enter a message..."
-              rows="1"
-              onKeyDown={handleKeyPress}
-            />
-            <div className="input-controls">
-              <button
-                onClick={sendMessage}
-                disabled={!input.trim() || loading}
-                className={`send-btn ${!input.trim() || loading ? "disabled" : ""}`}
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <line x1="12" y1="19" x2="12" y2="5"></line>
-                  <polyline points="5 12 12 5 19 12"></polyline>
-                </svg>
-              </button>
-            </div>
-          </div>
-        </div>
+        <ChatComposer
+          onSend={sendMessage}
+          loading={loading}
+          resetKey={resetKey}
+        />
       </main>
     </div>
   );
