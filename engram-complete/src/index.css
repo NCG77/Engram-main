@@ -10,6 +10,10 @@
   --font-logo: "CoolFont", -apple-system, sans-serif;
   --font-claude-serif: "Lora", "Source Serif 4", Georgia, Cambria, "Times New Roman", serif;
   --font-claude-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --focus-ring-color: #2f6feb;
+  --focus-ring-contrast: #ffffff;
 }
 
 /* Base Mobile & Layout Optimizations */
@@ -49,4 +53,16 @@ button {
 img, video {
   max-width: 100%;
   height: auto;
+}
+
+/* Global high-contrast two-color keyboard focus indicator (WCAG 2.2 C40 / C15) */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+  box-shadow: 0 0 0 var(--focus-ring-offset) var(--focus-ring-contrast);
 }

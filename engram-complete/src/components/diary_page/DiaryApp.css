@@ -325,22 +325,14 @@
   color: var(--light-text);
 }
 
-.diary-title-input:focus,
-.diary-content-input:focus {
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
-}
-
 .dark-mode .diary-title-input:focus,
 .dark-mode .diary-content-input:focus {
   border-color: var(--dark-accent);
-  box-shadow: 0 0 0 2px rgba(229, 224, 224, 0.2);
 }
 
 .light-mode .diary-title-input:focus,
 .light-mode .diary-content-input:focus {
   border-color: var(--light-accent);
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
 }
 
 .submit-button {
