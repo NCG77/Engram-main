@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import "./ChatInterface.css";
 
@@ -189,26 +189,26 @@ const ChatInterface = () => {
     fetchUserPersonality();
   }, [baseUrl, navigate]);
 
-  useEffect(() => {
-    const fetchAccuracy = async () => {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-      try {
-        const response = await fetch(`${baseUrl}/api/accuracy`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!response.ok) return;
-        const data = await response.json();
-        if (data && typeof data.overallScore === "number") {
-          setAccuracy(data);
-        }
-      } catch (err) {
-        console.error("Failed to load accuracy:", err);
+  const fetchAccuracy = useCallback(async () => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    try {
+      const response = await fetch(`${baseUrl}/api/accuracy`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (data && typeof data.overallScore === "number") {
+        setAccuracy(data);
       }
-    };
-
-    fetchAccuracy();
+    } catch (err) {
+      console.error("Failed to load accuracy:", err);
+    }
   }, [baseUrl]);
+
+  useEffect(() => {
+    fetchAccuracy();
+  }, [fetchAccuracy]);
 
   // 2. FETCH CHAT HISTORY FROM MONGODB
   useEffect(() => {
@@ -284,7 +284,9 @@ const ChatInterface = () => {
       }
 
       const chatData = await chatResponse.json();
-      if (chatData.accuracy && typeof chatData.accuracy.overallScore === "number") {
+      const hasInlineAccuracy =
+        chatData.accuracy && typeof chatData.accuracy.overallScore === "number";
+      if (hasInlineAccuracy) {
         setAccuracy(chatData.accuracy);
       }
       const botMessage = {
@@ -345,6 +347,10 @@ const ChatInterface = () => {
             ),
           );
         }
+      }
+
+      if (!hasInlineAccuracy) {
+        void fetchAccuracy();
       }
     } catch (error) {
       console.error("Error during chat or DB save:", error);
