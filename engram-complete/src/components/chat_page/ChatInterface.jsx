@@ -1,5 +1,15 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  getAura,
+  getAccuracy,
+  getSessions,
+  createSession,
+  updateSession,
+  deleteSession,
+  sendChatMessage,
+  submitReview,
+} from "../../api/index";
 import "./ChatInterface.css";
 
 const QUALITY_METRICS = [
@@ -120,18 +130,6 @@ const ChatInterface = () => {
   const messagesEndRef = useRef(null);
   const navigate = useNavigate();
 
-  // Safe environment variable access
-  const getBaseUrl = () => {
-    let url;
-    try {
-      if (typeof import.meta !== "undefined" && import.meta.env) {
-        url = import.meta.env.VITE_REACT_APP_BACKEND_BASEURL;
-      }
-    } catch (e) {}
-    return url || "http://localhost:5000";
-  };
-  const baseUrl = getBaseUrl();
-
   // 1. FETCH PERSONALITY
   useEffect(() => {
     const fetchUserPersonality = async () => {
@@ -145,25 +143,18 @@ const ChatInterface = () => {
       }
 
       try {
-        const response = await fetch(`${baseUrl}/api/aura`, {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        });
+        const { ok, status, data, contentType } = await getAura();
 
-        const contentType = response.headers.get("content-type");
         if (contentType && contentType.indexOf("application/json") === -1) {
           throw new Error("Server returned HTML. Check backend connection.");
         }
 
-        if (!response.ok) {
-          if (response.status === 404) {
+        if (!ok) {
+          if (status === 404) {
             setError(
               "Personality is syncing. This usually takes a moment after your first diary entry.",
             );
-          } else if (response.status === 401) {
+          } else if (status === 401) {
             setError("Session expired. Please login again.");
             localStorage.removeItem("token");
             setTimeout(() => navigate("/auth"), 1500);
@@ -173,7 +164,6 @@ const ChatInterface = () => {
           return;
         }
 
-        const data = await response.json();
         if (data && data.personality) {
           setPersonality(data.personality);
           setError(null);
@@ -187,18 +177,15 @@ const ChatInterface = () => {
     };
 
     fetchUserPersonality();
-  }, [baseUrl, navigate]);
+  }, [navigate]);
 
   useEffect(() => {
     const fetchAccuracy = async () => {
       const token = localStorage.getItem("token");
       if (!token) return;
       try {
-        const response = await fetch(`${baseUrl}/api/accuracy`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!response.ok) return;
-        const data = await response.json();
+        const { ok, data } = await getAccuracy();
+        if (!ok) return;
         if (data && typeof data.overallScore === "number") {
           setAccuracy(data);
         }
@@ -208,7 +195,7 @@ const ChatInterface = () => {
     };
 
     fetchAccuracy();
-  }, [baseUrl]);
+  }, []);
 
   // 2. FETCH CHAT HISTORY FROM MONGODB
   useEffect(() => {
@@ -217,12 +204,9 @@ const ChatInterface = () => {
       if (!token) return;
 
       try {
-        const response = await fetch(`${baseUrl}/api/sessions`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const data = await response.json();
-        if (response.ok) {
-          setChatHistory(data.sessions || []);
+        const { ok, data } = await getSessions();
+        if (ok) {
+          setChatHistory(data?.sessions || []);
         }
       } catch (err) {
         console.error("Failed to load chat history:", err);
@@ -230,7 +214,7 @@ const ChatInterface = () => {
     };
 
     fetchHistory();
-  }, [baseUrl]);
+  }, []);
 
   // Auto-scroll & Theme
   useEffect(() => {
@@ -262,28 +246,17 @@ const ChatInterface = () => {
     setTimeout(() => scrollToBottom(), 100);
 
     try {
-      const token = localStorage.getItem("token");
-
       // Get AI Response
-      const chatResponse = await fetch(`${baseUrl}/api/chat/send`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          userMessage: userText,
-          history: messages.map((m) => ({ role: m.role, content: m.content })),
-          sessionId: activeSessionId,
-        }),
+      const { ok: chatOk, data: chatData } = await sendChatMessage({
+        userMessage: userText,
+        history: messages.map((m) => ({ role: m.role, content: m.content })),
+        sessionId: activeSessionId,
       });
 
-      if (!chatResponse.ok) {
-        const errorData = await chatResponse.json();
-        throw new Error(errorData.error || "Failed to get AI response");
+      if (!chatOk) {
+        throw new Error(chatData?.error || "Failed to get AI response");
       }
 
-      const chatData = await chatResponse.json();
       if (chatData.accuracy && typeof chatData.accuracy.overallScore === "number") {
         setAccuracy(chatData.accuracy);
       }
@@ -302,43 +275,27 @@ const ChatInterface = () => {
         // POST: Brand new session
         const title =
           userText.substring(0, 22) + (userText.length > 22 ? "..." : "");
-        const dbResponse = await fetch(`${baseUrl}/api/sessions`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            title,
-            messages: updatedMessages,
-            tokens: currentTokens,
-          }),
+        const { ok: dbOk, data: savedSession } = await createSession({
+          title,
+          messages: updatedMessages,
+          tokens: currentTokens,
         });
 
-        if (dbResponse.ok) {
-          const savedSession = await dbResponse.json();
+        if (dbOk && savedSession) {
           setActiveSessionId(savedSession._id);
           setChatHistory((prev) => [savedSession, ...prev]);
         }
       } else {
         // PUT: Update existing session
-        const dbResponse = await fetch(
-          `${baseUrl}/api/sessions/${activeSessionId}`,
+        const { ok: dbOk, data: updatedSession } = await updateSession(
+          activeSessionId,
           {
-            method: "PUT",
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              messages: updatedMessages,
-              tokens: currentTokens,
-            }),
+            messages: updatedMessages,
+            tokens: currentTokens,
           },
         );
 
-        if (dbResponse.ok) {
-          const updatedSession = await dbResponse.json();
+        if (dbOk && updatedSession) {
           setChatHistory((prev) =>
             prev.map((session) =>
               session._id === activeSessionId ? updatedSession : session,
@@ -389,20 +346,12 @@ const ChatInterface = () => {
       ),
     );
     try {
-      const response = await fetch(`${baseUrl}/api/reviews`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          overallLikeness,
-          sessionId: activeSessionId,
-        }),
+      const { ok, data } = await submitReview({
+        overallLikeness,
+        sessionId: activeSessionId,
       });
-      if (!response.ok) return;
-      const data = await response.json();
-      if (data.accuracy && typeof data.accuracy.overallScore === "number") {
+      if (!ok) return;
+      if (data?.accuracy && typeof data.accuracy.overallScore === "number") {
         setAccuracy(data.accuracy);
       }
     } catch (err) {
@@ -443,11 +392,7 @@ const ChatInterface = () => {
     }
 
     try {
-      const token = localStorage.getItem("token");
-      await fetch(`${baseUrl}/api/sessions/${sessionId}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      await deleteSession(sessionId);
     } catch (err) {
       console.error("Failed to delete session from DB:", err);
     }

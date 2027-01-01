@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { registerUser, loginUser } from "../../api/index";
 import "./styles.css";
 
 const Auth = () => {
@@ -31,17 +32,9 @@ const Auth = () => {
     setIsSigningUp(true);
 
     try {
-      const res = await fetch(
-        `${import.meta.env.VITE_REACT_APP_BACKEND_BASEURL}/api/users/register`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, email, password }),
-        }
-      );
-      const data = await res.json();
+      const { ok, data } = await registerUser({ name, email, password });
 
-      if (res.ok) {
+      if (ok) {
         setMessage("Registration successful! Please sign in.");
         setMessageType("success");
         toggle(true);
@@ -49,7 +42,7 @@ const Auth = () => {
         setEmail("");
         setPassword("");
       } else {
-        setMessage(data.error || data.message || "Registration failed.");
+        setMessage(data?.error || data?.message || "Registration failed.");
         setMessageType("error");
       }
     } catch (err) {
@@ -74,22 +67,14 @@ const Auth = () => {
     setIsSigningIn(true);
 
     try {
-      const response = await fetch(
-        `${import.meta.env.VITE_REACT_APP_BACKEND_BASEURL}/api/users/login`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
-        }
-      );
-      const data = await response.json();
+      const { ok, data } = await loginUser({ email, password });
 
-      if (response.ok) {
+      if (ok) {
         localStorage.setItem("token", data.token);
         localStorage.setItem("userName", data.name);
         navigate("/new_page");
       } else {
-        setMessage(data.message || "Login failed.");
+        setMessage(data?.message || "Login failed.");
         setMessageType("error");
       }
     } catch (error) {
