@@ -40,6 +40,52 @@ function qualityTone(value) {
   return "low";
 }
 
+function generateMessageId() {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
+    return crypto.randomUUID();
+  }
+  return `msg-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function formatMessageCount(count) {
+  const safeCount = Number.isFinite(Number(count))
+    ? Math.max(0, Math.floor(Number(count)))
+    : 0;
+  return `${safeCount} ${safeCount === 1 ? "message" : "messages"}`;
+}
+
+function formatRelativeTime(dateValue) {
+  if (!dateValue) return "";
+  const date = new Date(dateValue);
+  if (Number.isNaN(date.getTime())) return "";
+  const diffMs = Date.now() - date.getTime();
+  if (diffMs < 0) return "Just now";
+  const diffSeconds = Math.floor(diffMs / 1000);
+  if (diffSeconds < 60) return "Just now";
+  const diffMinutes = Math.floor(diffSeconds / 60);
+  if (diffMinutes < 60) return `${diffMinutes}m ago`;
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays === 1) return "Yesterday";
+  if (diffDays < 7) return `${diffDays}d ago`;
+  const diffWeeks = Math.floor(diffDays / 7);
+  if (diffDays < 30) return `${diffWeeks}w ago`;
+  const diffMonths = Math.floor(diffDays / 30);
+  if (diffDays < 365) return `${diffMonths}mo ago`;
+  const diffYears = Math.floor(diffDays / 365);
+  return `${diffYears}y ago`;
+}
+
+function formatSessionMeta(count, updatedAt) {
+  const countLabel = formatMessageCount(count);
+  const relative = formatRelativeTime(updatedAt);
+  return relative ? `${countLabel} · ${relative}` : countLabel;
+}
+
 function AccuracyBreakdown({ accuracy }) {
   const breakdown = accuracy?.breakdown || {};
   const samples = accuracy?.sampleCounts || {};
@@ -118,6 +164,7 @@ const ChatInterface = () => {
   const [showAccuracy, setShowAccuracy] = useState(false);
 
   const messagesEndRef = useRef(null);
+  const messagesRef = useRef([]);
   const navigate = useNavigate();
 
   // Safe environment variable access
@@ -234,6 +281,7 @@ const ChatInterface = () => {
 
   // Auto-scroll & Theme
   useEffect(() => {
+    messagesRef.current = messages;
     scrollToBottom();
   }, [messages, loading]);
 
@@ -290,14 +338,13 @@ const ChatInterface = () => {
       const botMessage = {
         role: "assistant",
         content: chatData.assistantMessage,
-        turnScores: chatData.turnScores || null,
+        messageId: chatData.messageId || generateMessageId(),
       };
       const updatedMessages = [...messages, userMessage, botMessage];
+      messagesRef.current = updatedMessages;
       setMessages(updatedMessages);
 
       // Sync with MongoDB
-      const currentTokens = updatedMessages.length * 12;
-
       if (!activeSessionId) {
         // POST: Brand new session
         const title =
@@ -311,7 +358,6 @@ const ChatInterface = () => {
           body: JSON.stringify({
             title,
             messages: updatedMessages,
-            tokens: currentTokens,
           }),
         });
 
@@ -332,7 +378,6 @@ const ChatInterface = () => {
             },
             body: JSON.stringify({
               messages: updatedMessages,
-              tokens: currentTokens,
             }),
           },
         );
@@ -353,6 +398,7 @@ const ChatInterface = () => {
         {
           role: "assistant",
           content: `I'm sorry, I'm having trouble connecting to my thoughts right now. (${error.message})`,
+          messageId: generateMessageId(),
         },
       ]);
     } finally {
@@ -383,11 +429,33 @@ const ChatInterface = () => {
   const rateLikeness = async (overallLikeness, index) => {
     const token = localStorage.getItem("token");
     if (!token) return;
-    setMessages((prev) =>
-      prev.map((message, i) =>
-        i === index ? { ...message, ratedLikeness: overallLikeness } : message,
-      ),
+
+    const currentMessages = messagesRef.current;
+    const targetMessage = currentMessages[index];
+    if (!targetMessage || targetMessage.role !== "assistant") return;
+
+    const messageId =
+      targetMessage.messageId ||
+      (targetMessage._id ? String(targetMessage._id) : generateMessageId());
+
+    const updatedMessages = currentMessages.map((message, i) =>
+      i === index
+        ? { ...message, messageId, ratedLikeness: overallLikeness }
+        : message,
     );
+    messagesRef.current = updatedMessages;
+    setMessages(updatedMessages);
+
+    if (activeSessionId) {
+      setChatHistory((prev) =>
+        prev.map((session) =>
+          session._id === activeSessionId
+            ? { ...session, messages: updatedMessages }
+            : session,
+        ),
+      );
+    }
+
     try {
       const response = await fetch(`${baseUrl}/api/reviews`, {
         method: "POST",
@@ -398,12 +466,38 @@ const ChatInterface = () => {
         body: JSON.stringify({
           overallLikeness,
           sessionId: activeSessionId,
+          messageId,
         }),
       });
-      if (!response.ok) return;
-      const data = await response.json();
-      if (data.accuracy && typeof data.accuracy.overallScore === "number") {
-        setAccuracy(data.accuracy);
+      if (response.ok) {
+        const data = await response.json();
+        if (data.accuracy && typeof data.accuracy.overallScore === "number") {
+          setAccuracy(data.accuracy);
+        }
+      }
+
+      if (activeSessionId) {
+        const sessionResponse = await fetch(
+          `${baseUrl}/api/sessions/${activeSessionId}`,
+          {
+            method: "PUT",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              messages: updatedMessages,
+            }),
+          },
+        );
+        if (sessionResponse.ok) {
+          const updatedSession = await sessionResponse.json();
+          setChatHistory((prev) =>
+            prev.map((session) =>
+              session._id === activeSessionId ? updatedSession : session,
+            ),
+          );
+        }
       }
     } catch (err) {
       console.error("Failed to save likeness rating:", err);
@@ -525,6 +619,7 @@ const ChatInterface = () => {
             <button
               className="mobile-close-btn"
               onClick={() => setIsSidebarOpen(false)}
+              aria-label="Close sidebar"
             >
               <svg
                 width="18"
@@ -538,18 +633,6 @@ const ChatInterface = () => {
                 <line x1="6" y1="6" x2="18" y2="18"></line>
               </svg>
             </button>
-            <div className="desktop-icons">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="M4 6h16M4 12h16M4 18h16"></path>
-              </svg>
-            </div>
           </div>
         </div>
 
@@ -562,6 +645,7 @@ const ChatInterface = () => {
                   display: "flex",
                   gap: "10px",
                   alignItems: "flex-start",
+                  minWidth: 0,
                 }}
               >
                 <svg
@@ -571,14 +655,14 @@ const ChatInterface = () => {
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2"
-                  style={{ marginTop: "2px" }}
+                  style={{ marginTop: "2px", flexShrink: 0 }}
                 >
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
                 <div className="history-details">
                   <span className="history-title">New Session</span>
-                  <span className="history-tokens">
-                    {messages.length * 12} Tokens
+                  <span className="history-meta">
+                    {formatMessageCount(messages.length)}
                   </span>
                 </div>
               </div>
@@ -597,6 +681,7 @@ const ChatInterface = () => {
                   display: "flex",
                   gap: "10px",
                   alignItems: "flex-start",
+                  minWidth: 0,
                 }}
               >
                 <svg
@@ -606,14 +691,19 @@ const ChatInterface = () => {
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2"
-                  style={{ marginTop: "2px" }}
+                  style={{ marginTop: "2px", flexShrink: 0 }}
                 >
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
                 <div className="history-details">
                   <span className="history-title">{session.title}</span>
-                  <span className="history-tokens">
-                    {session.tokens} Tokens
+                  <span className="history-meta">
+                    {formatSessionMeta(
+                      Array.isArray(session.messages)
+                        ? session.messages.length
+                        : 0,
+                      session.updatedAt || session.createdAt,
+                    )}
                   </span>
                 </div>
               </div>
@@ -779,126 +869,119 @@ const ChatInterface = () => {
             )}
 
             {messages.map((message, index) => (
-              <div key={index} className={`message-wrapper ${message.role}`}>
+              <div
+                key={message.messageId || message._id || index}
+                className={`message-wrapper ${message.role}`}
+              >
                 <div className="message-card">
                   {message.role === "assistant" && (
                     <div className="message-header">
-                      <span className="model-tag">
-                        engram/personality-model
-                      </span>
+                      <span className="model-tag">Replica</span>
+                      <div className="message-actions">
+                        <button
+                          type="button"
+                          className={`action-icon ${message.ratedLikeness >= 7 ? "active-up" : ""}`}
+                          title="This sounded like me"
+                          aria-label="This sounded like me"
+                          aria-pressed={message.ratedLikeness >= 7}
+                          onClick={() => rateLikeness(9, index)}
+                        >
+                          <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill={
+                              message.ratedLikeness >= 7
+                                ? "currentColor"
+                                : "none"
+                            }
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"></path>
+                            <path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
+                          className={`action-icon ${message.ratedLikeness != null && message.ratedLikeness <= 4 ? "active-down" : ""}`}
+                          title="This did not sound like me"
+                          aria-label="This did not sound like me"
+                          aria-pressed={
+                            message.ratedLikeness != null &&
+                            message.ratedLikeness <= 4
+                          }
+                          onClick={() => rateLikeness(2, index)}
+                        >
+                          <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill={
+                              message.ratedLikeness != null &&
+                              message.ratedLikeness <= 4
+                                ? "currentColor"
+                                : "none"
+                            }
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3z"></path>
+                            <path d="M17 2h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"></path>
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(message.content, index)}
+                          className="action-icon"
+                          title="Copy text"
+                          aria-label="Copy text"
+                        >
+                          {copiedIndex === index ? (
+                            <svg
+                              width="14"
+                              height="14"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                          ) : (
+                            <svg
+                              width="14"
+                              height="14"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <rect
+                                x="9"
+                                y="9"
+                                width="13"
+                                height="13"
+                                rx="2"
+                                ry="2"
+                              ></rect>
+                              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                          )}
+                        </button>
+                      </div>
                     </div>
                   )}
 
                   <div className="message-content">{message.content}</div>
-
-                  {message.role === "assistant" && message.turnScores && (
-                    <div className="reply-quality">
-                      <span
-                        className={`quality-pill ${
-                          message.turnScores.memoriesUsed
-                            ? qualityTone(message.turnScores.memoryGrounding)
-                            : "muted"
-                        }`}
-                        title="How much this reply used matching diary memories"
-                      >
-                        Memory{" "}
-                        {message.turnScores.memoriesUsed
-                          ? `${Number(message.turnScores.memoryGrounding).toFixed(0)}%`
-                          : "none"}
-                      </span>
-                      <span
-                        className={`quality-pill ${qualityTone(message.turnScores.inCharacter)}`}
-                        title="Whether the reply stayed in character"
-                      >
-                        Character{" "}
-                        {Number(message.turnScores.inCharacter).toFixed(0)}%
-                      </span>
-                    </div>
-                  )}
-
-                  {message.role === "assistant" && (
-                    <div className="message-actions">
-                      <button
-                        className={`action-icon ${message.ratedLikeness >= 7 ? "active-up" : ""}`}
-                        title="This sounded like me"
-                        onClick={() => rateLikeness(9, index)}
-                      >
-                        <svg
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"></path>
-                          <path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
-                        </svg>
-                      </button>
-                      <button
-                        className={`action-icon ${message.ratedLikeness != null && message.ratedLikeness <= 4 ? "active-down" : ""}`}
-                        title="This did not sound like me"
-                        onClick={() => rateLikeness(2, index)}
-                      >
-                        <svg
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3z"></path>
-                          <path d="M17 2h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"></path>
-                        </svg>
-                      </button>
-                      <button
-                        onClick={() => copyToClipboard(message.content, index)}
-                        className="action-icon"
-                        title="Copy text"
-                      >
-                        {copiedIndex === index ? (
-                          <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <polyline points="20 6 9 17 4 12"></polyline>
-                          </svg>
-                        ) : (
-                          <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <rect
-                              x="9"
-                              y="9"
-                              width="13"
-                              height="13"
-                              rx="2"
-                              ry="2"
-                            ></rect>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                          </svg>
-                        )}
-                      </button>
-                    </div>
-                  )}
                 </div>
               </div>
             ))}
@@ -907,9 +990,7 @@ const ChatInterface = () => {
               <div className="message-wrapper assistant">
                 <div className="message-card">
                   <div className="message-header">
-                    <span className="model-tag">
-                      engram/personality-model:thinking
-                    </span>
+                    <span className="model-tag">Replica is thinking</span>
                   </div>
                   <div className="thinking-dots">
                     <span></span>

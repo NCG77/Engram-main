@@ -6,6 +6,7 @@ const ratingField = { type: Number, min: 0, max: 10 };
 const ReviewSchema = new Schema({
   user: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
   sessionId: { type: Schema.Types.ObjectId, ref: "Session" },
+  messageId: { type: String, trim: true },
   // 0-10 = how well the twin matched THIS trait of the user, not trait intensity.
   ratings: {
     openness: ratingField,
@@ -20,5 +21,16 @@ const ReviewSchema = new Schema({
   comments: { type: String, default: "" },
   createdAt: { type: Date, default: Date.now },
 });
+
+ReviewSchema.index(
+  { user: 1, sessionId: 1, messageId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      sessionId: { $exists: true },
+      messageId: { $type: "string" },
+    },
+  },
+);
 
 module.exports = mongoose.model("Review", ReviewSchema);
