@@ -1,72 +1,16 @@
-import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import './Policies.css';
+import PolicyLayout from './PolicyLayout';
 
 const TermsOfService = () => {
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    document.body.classList.remove('dark-mode', 'light-mode');
-    document.body.removeAttribute('data-theme');
-    document.body.style.backgroundColor = '#ffffff';
-    document.body.style.color = '#111111';
-  }, []);
-
-  const handleBack = () => {
-    if (localStorage.getItem('token')) {
-      navigate('/new_page');
-    } else {
-      navigate('/');
-    }
-  };
-
   return (
-    <div className="policy-page-container">
-      <header className="policy-header">
-        <div
-          className="policy-logo"
-          onClick={handleBack}
-          role="button"
-          tabIndex={0}
-          title="Engram"
-        >
-          Engram
-        </div>
-        <button
-          className="policy-back-btn"
-          onClick={handleBack}
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M19 12H5M12 19l-7-7 7-7" />
-          </svg>
-          {localStorage.getItem('token') ? 'Back to Workspace' : 'Back to Home'}
-        </button>
-      </header>
-
-      <main className="policy-main">
-        <div className="policy-hero">
-          <span className="policy-badge">Terms & Conditions</span>
-          <h1 className="policy-title">Terms of Service</h1>
-          <p className="policy-subtitle">
-            The legal agreement establishing your rights, usage policies, intellectual property ownership, and service guidelines across the Engram platform.
-          </p>
-          <div className="policy-meta">
-            <span>Last Updated: November 2026</span>
-            <span>Version: 2.4</span>
-          </div>
-        </div>
-
-        <div className="policy-content">
+    <PolicyLayout
+      badge="Terms & Conditions"
+      title="Terms of Service"
+      subtitle="The legal agreement establishing your rights, usage policies, intellectual property ownership, and service guidelines across the Engram platform."
+      lastUpdated="November 2026"
+      version="2.4"
+      crossLinkLabel="Privacy Policy"
+      crossLinkPath="/privacy-policy"
+    >
           <div className="policy-card">
             <div className="policy-section-header">
               <span className="policy-section-num">01</span>
@@ -169,7 +113,7 @@ const TermsOfService = () => {
             </div>
             <div className="policy-card-body">
               <p>
-                We strive for maximum uptime and continuous service reliability. However, Engram is provided on an <strong>"as is"</strong> and <strong>"as available"</strong> operational standard. We reserve the right to schedule platform maintenance, deploy performance patches, and introduce architectural upgrades without liability for temporary interruptions.
+                We strive for maximum uptime and continuous service reliability. However, Engram is provided on an <strong>&quot;as is&quot;</strong> and <strong>&quot;as available&quot;</strong> operational standard. We reserve the right to schedule platform maintenance, deploy performance patches, and introduce architectural upgrades without liability for temporary interruptions.
               </p>
             </div>
           </div>
@@ -209,31 +153,7 @@ const TermsOfService = () => {
               </p>
             </div>
           </div>
-        </div>
-      </main>
-
-      <footer className="policy-footer">
-        <div className="policy-footer-container">
-          <p className="policy-footer-copy">
-            © {new Date().getFullYear()} Engram Technologies. All rights reserved.
-          </p>
-          <div className="policy-footer-links">
-            <button
-              className="policy-footer-btn"
-              onClick={() => navigate('/privacy-policy')}
-            >
-              Privacy Policy
-            </button>
-            <button
-              className="policy-footer-btn"
-              onClick={handleBack}
-            >
-              Back to {localStorage.getItem('token') ? 'Workspace' : 'Home'}
-            </button>
-          </div>
-        </div>
-      </footer>
-    </div>
+    </PolicyLayout>
   );
 };
 
