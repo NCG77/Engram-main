@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import "./ChatInterface.css";
 
@@ -111,13 +111,25 @@ const ChatInterface = () => {
   const [showWelcome, setShowWelcome] = useState(true);
   const [error, setError] = useState(null);
   const [chatHistory, setChatHistory] = useState([]);
+  const [historyError, setHistoryError] = useState(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [sidebarNotice, setSidebarNotice] = useState(null);
   const [activeSessionId, setActiveSessionId] = useState(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [copiedIndex, setCopiedIndex] = useState(null);
   const [accuracy, setAccuracy] = useState({ overallScore: 0 });
   const [showAccuracy, setShowAccuracy] = useState(false);
+  const [failedSend, setFailedSend] = useState(null);
+  const [unsavedSession, setUnsavedSession] = useState(null);
+  const [actionNotice, setActionNotice] = useState(null);
 
   const messagesEndRef = useRef(null);
+  const messagesRef = useRef(messages);
+  const activeSessionIdRef = useRef(activeSessionId);
+  const isSendingRef = useRef(false);
+  const activeRequestControllerRef = useRef(null);
+  const saveRequestControllerRef = useRef(null);
+  const requestEpochRef = useRef(0);
   const navigate = useNavigate();
 
   // Safe environment variable access
@@ -210,27 +222,61 @@ const ChatInterface = () => {
     fetchAccuracy();
   }, [baseUrl]);
 
-  // 2. FETCH CHAT HISTORY FROM MONGODB
   useEffect(() => {
-    const fetchHistory = async () => {
-      const token = localStorage.getItem("token");
-      if (!token) return;
+    messagesRef.current = messages;
+  }, [messages]);
 
-      try {
-        const response = await fetch(`${baseUrl}/api/sessions`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const data = await response.json();
-        if (response.ok) {
-          setChatHistory(data.sessions || []);
-        }
-      } catch (err) {
-        console.error("Failed to load chat history:", err);
-      }
+  useEffect(() => {
+    activeSessionIdRef.current = activeSessionId;
+  }, [activeSessionId]);
+
+  const abortActiveRequest = useCallback(() => {
+    requestEpochRef.current += 1;
+    if (activeRequestControllerRef.current) {
+      activeRequestControllerRef.current.abort();
+      activeRequestControllerRef.current = null;
+    }
+    if (saveRequestControllerRef.current) {
+      saveRequestControllerRef.current.abort();
+      saveRequestControllerRef.current = null;
+    }
+    isSendingRef.current = false;
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      abortActiveRequest();
     };
+  }, [abortActiveRequest]);
 
-    fetchHistory();
+  // 2. FETCH CHAT HISTORY FROM MONGODB
+  const fetchHistory = useCallback(async () => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    setHistoryLoading(true);
+    setHistoryError(null);
+    try {
+      const response = await fetch(`${baseUrl}/api/sessions`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) {
+        throw new Error("Failed to load chat history");
+      }
+      const data = await response.json();
+      setChatHistory(data.sessions || []);
+    } catch (err) {
+      console.error("Failed to load chat history:", err);
+      setHistoryError("Couldn't load saved conversations.");
+    } finally {
+      setHistoryLoading(false);
+    }
   }, [baseUrl]);
+
+  useEffect(() => {
+    fetchHistory();
+  }, [fetchHistory]);
 
   // Auto-scroll & Theme
   useEffect(() => {
@@ -247,20 +293,102 @@ const ChatInterface = () => {
     }, 100);
   };
 
-  // SEND MESSAGE (UI Update + MongoDB Sync)
-  const sendMessage = async () => {
-    if (showWelcome) setShowWelcome(false);
-    if (input.trim() === "" || !personality) return;
+  const sanitizeMessagesForSave = (list) =>
+    list
+      .filter((m) => !m.failed)
+      .map((m) => {
+        const clean = { ...m };
+        delete clean.failed;
+        return clean;
+      });
 
-    const userText = input;
+  const persistSession = async ({ sessionId, messagesToSave, title, signal }) => {
+    const token = localStorage.getItem("token");
+    const cleanMessages = sanitizeMessagesForSave(messagesToSave);
+    const currentTokens = cleanMessages.length * 12;
+
+    if (!sessionId) {
+      const dbResponse = await fetch(`${baseUrl}/api/sessions`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          title,
+          messages: cleanMessages,
+          tokens: currentTokens,
+        }),
+        signal,
+      });
+
+      if (!dbResponse.ok) {
+        throw new Error("Failed to create session");
+      }
+      const savedSession = await dbResponse.json();
+      return { type: "created", session: savedSession };
+    }
+
+    const dbResponse = await fetch(`${baseUrl}/api/sessions/${sessionId}`, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        messages: cleanMessages,
+        tokens: currentTokens,
+      }),
+      signal,
+    });
+
+    if (!dbResponse.ok) {
+      throw new Error("Failed to update session");
+    }
+    const updatedSession = await dbResponse.json();
+    return { type: "updated", session: updatedSession };
+  };
+
+  // SEND MESSAGE (UI Update + MongoDB Sync)
+  const sendMessage = async (options = {}) => {
+    const isRetry = Boolean(options?.isRetry);
+    const rawText =
+      typeof options?.retryText === "string" ? options.retryText : input;
+
+    if (isSendingRef.current || loading || !personality) return;
+    if (rawText.trim() === "") return;
+
+    if (showWelcome) setShowWelcome(false);
+
+    const userText = rawText;
     const userMessage = { role: "user", content: userText };
 
-    setMessages((prev) => [...prev, userMessage]);
-    setInput("");
-    setLoading(true);
+    const baseMessages = messagesRef.current.filter((m) => !m.failed);
+    const historyPayload = baseMessages.map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
+
+    const nextMessagesWithUser = [...baseMessages, userMessage];
+    messagesRef.current = nextMessagesWithUser;
+    setMessages(nextMessagesWithUser);
+
+    if (!isRetry) {
+      setInput("");
+    }
+    setFailedSend(null);
+    setActionNotice(null);
     setError(null);
+    isSendingRef.current = true;
+    setLoading(true);
     setTimeout(() => scrollToBottom(), 100);
 
+    const requestEpoch = ++requestEpochRef.current;
+    const controller = new AbortController();
+    activeRequestControllerRef.current = controller;
+    const targetSessionId = activeSessionIdRef.current;
+
+    let botMessage = null;
     try {
       const token = localStorage.getItem("token");
 
@@ -273,97 +401,202 @@ const ChatInterface = () => {
         },
         body: JSON.stringify({
           userMessage: userText,
-          history: messages.map((m) => ({ role: m.role, content: m.content })),
-          sessionId: activeSessionId,
+          history: historyPayload,
+          sessionId: targetSessionId,
         }),
+        signal: controller.signal,
       });
 
+      if (requestEpoch !== requestEpochRef.current || controller.signal.aborted) {
+        return;
+      }
+
       if (!chatResponse.ok) {
-        const errorData = await chatResponse.json();
-        throw new Error(errorData.error || "Failed to get AI response");
+        throw new Error("Chat request failed");
       }
 
       const chatData = await chatResponse.json();
+      if (requestEpoch !== requestEpochRef.current || controller.signal.aborted) {
+        return;
+      }
+
       if (chatData.accuracy && typeof chatData.accuracy.overallScore === "number") {
         setAccuracy(chatData.accuracy);
       }
-      const botMessage = {
+      botMessage = {
         role: "assistant",
         content: chatData.assistantMessage,
         turnScores: chatData.turnScores || null,
       };
-      const updatedMessages = [...messages, userMessage, botMessage];
-      setMessages(updatedMessages);
 
-      // Sync with MongoDB
-      const currentTokens = updatedMessages.length * 12;
-
-      if (!activeSessionId) {
-        // POST: Brand new session
-        const title =
-          userText.substring(0, 22) + (userText.length > 22 ? "..." : "");
-        const dbResponse = await fetch(`${baseUrl}/api/sessions`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            title,
-            messages: updatedMessages,
-            tokens: currentTokens,
-          }),
-        });
-
-        if (dbResponse.ok) {
-          const savedSession = await dbResponse.json();
-          setActiveSessionId(savedSession._id);
-          setChatHistory((prev) => [savedSession, ...prev]);
-        }
-      } else {
-        // PUT: Update existing session
-        const dbResponse = await fetch(
-          `${baseUrl}/api/sessions/${activeSessionId}`,
-          {
-            method: "PUT",
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              messages: updatedMessages,
-              tokens: currentTokens,
-            }),
-          },
-        );
-
-        if (dbResponse.ok) {
-          const updatedSession = await dbResponse.json();
-          setChatHistory((prev) =>
-            prev.map((session) =>
-              session._id === activeSessionId ? updatedSession : session,
-            ),
-          );
-        }
+      const updatedMessages = [...messagesRef.current, botMessage];
+      messagesRef.current = updatedMessages;
+      setMessages((prev) => [...prev, botMessage]);
+    } catch (err) {
+      if (err?.name === "AbortError" || requestEpoch !== requestEpochRef.current) {
+        return;
       }
-    } catch (error) {
-      console.error("Error during chat or DB save:", error);
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: `I'm sorry, I'm having trouble connecting to my thoughts right now. (${error.message})`,
-        },
-      ]);
+      console.error("Error during chat send:", err);
+      const markedMessages = messagesRef.current.map((msg, idx, arr) =>
+        idx === arr.length - 1 && msg.role === "user"
+          ? { ...msg, failed: true }
+          : msg,
+      );
+      messagesRef.current = markedMessages;
+      setMessages(markedMessages);
+      setFailedSend({ text: userText });
+      return;
     } finally {
-      setLoading(false);
-      setTimeout(() => scrollToBottom(), 100);
+      if (requestEpoch === requestEpochRef.current) {
+        isSendingRef.current = false;
+        setLoading(false);
+        activeRequestControllerRef.current = null;
+        setTimeout(() => scrollToBottom(), 100);
+      }
+    }
+
+    // Sync with MongoDB (separate from chat reply so save failure never drops reply)
+    if (!botMessage) return;
+
+    const firstUserMsg = messagesRef.current.find((m) => m.role === "user");
+    const titleSource = firstUserMsg?.content || userText;
+    const title =
+      titleSource.substring(0, 22) + (titleSource.length > 22 ? "..." : "");
+    const messagesToSave = messagesRef.current;
+
+    const saveController = new AbortController();
+    saveRequestControllerRef.current = saveController;
+
+    try {
+      const result = await persistSession({
+        sessionId: targetSessionId,
+        messagesToSave,
+        title,
+        signal: saveController.signal,
+      });
+
+      if (
+        requestEpoch !== requestEpochRef.current ||
+        saveController.signal.aborted
+      ) {
+        return;
+      }
+
+      setUnsavedSession(null);
+      if (result.type === "created") {
+        activeSessionIdRef.current = result.session._id;
+        setActiveSessionId(result.session._id);
+        setChatHistory((prev) => [result.session, ...prev]);
+      } else {
+        setChatHistory((prev) =>
+          prev.map((session) =>
+            session._id === targetSessionId ? result.session : session,
+          ),
+        );
+      }
+    } catch (err) {
+      if (
+        err?.name === "AbortError" ||
+        requestEpoch !== requestEpochRef.current
+      ) {
+        return;
+      }
+      console.error("Error saving chat session:", err);
+      setUnsavedSession({
+        sessionId: targetSessionId,
+        title,
+        messages: messagesToSave,
+        isSaving: false,
+      });
+    } finally {
+      if (saveRequestControllerRef.current === saveController) {
+        saveRequestControllerRef.current = null;
+      }
+    }
+  };
+
+  const retryFailedSend = () => {
+    if (!failedSend || isSendingRef.current || loading) return;
+    sendMessage({ retryText: failedSend.text, isRetry: true });
+  };
+
+  const restoreFailedDraft = () => {
+    if (!failedSend) return;
+    const draftText = failedSend.text;
+    const cleaned = messagesRef.current.filter((m) => !m.failed);
+    messagesRef.current = cleaned;
+    setMessages(cleaned);
+    setInput(draftText);
+    setFailedSend(null);
+  };
+
+  const dismissFailedSend = () => {
+    if (!failedSend) return;
+    const draftText = failedSend.text;
+    const cleaned = messagesRef.current.filter((m) => !m.failed);
+    messagesRef.current = cleaned;
+    setMessages(cleaned);
+    setInput((prev) => (prev.trim() === "" ? draftText : prev));
+    setFailedSend(null);
+  };
+
+  const retrySaveSession = async () => {
+    if (!unsavedSession || unsavedSession.isSaving) return;
+
+    const saveEpoch = requestEpochRef.current;
+    const targetSessionId = activeSessionIdRef.current || unsavedSession.sessionId;
+    const messagesToSave =
+      messagesRef.current.length > 0
+        ? messagesRef.current
+        : unsavedSession.messages;
+    const title = unsavedSession.title;
+
+    setUnsavedSession((prev) => (prev ? { ...prev, isSaving: true } : null));
+
+    const saveController = new AbortController();
+    saveRequestControllerRef.current = saveController;
+
+    try {
+      const result = await persistSession({
+        sessionId: targetSessionId,
+        messagesToSave,
+        title,
+        signal: saveController.signal,
+      });
+
+      if (saveEpoch !== requestEpochRef.current || saveController.signal.aborted) {
+        return;
+      }
+
+      setUnsavedSession(null);
+      if (result.type === "created") {
+        activeSessionIdRef.current = result.session._id;
+        setActiveSessionId(result.session._id);
+        setChatHistory((prev) => [result.session, ...prev]);
+      } else {
+        setChatHistory((prev) =>
+          prev.map((session) =>
+            session._id === targetSessionId ? result.session : session,
+          ),
+        );
+      }
+    } catch (err) {
+      if (err?.name === "AbortError" || saveEpoch !== requestEpochRef.current) {
+        return;
+      }
+      console.error("Failed to retry session save:", err);
+      setUnsavedSession((prev) => (prev ? { ...prev, isSaving: false } : null));
+    } finally {
+      if (saveRequestControllerRef.current === saveController) {
+        saveRequestControllerRef.current = null;
+      }
     }
   };
 
   const handleKeyPress = (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
+      if (loading || isSendingRef.current) return;
       sendMessage();
     }
   };
@@ -383,11 +616,19 @@ const ChatInterface = () => {
   const rateLikeness = async (overallLikeness, index) => {
     const token = localStorage.getItem("token");
     if (!token) return;
-    setMessages((prev) =>
-      prev.map((message, i) =>
+
+    const sessionAtClick = activeSessionIdRef.current;
+    const previousRating = messagesRef.current[index]?.ratedLikeness;
+    setActionNotice(null);
+
+    setMessages((prev) => {
+      const next = prev.map((message, i) =>
         i === index ? { ...message, ratedLikeness: overallLikeness } : message,
-      ),
-    );
+      );
+      messagesRef.current = next;
+      return next;
+    });
+
     try {
       const response = await fetch(`${baseUrl}/api/reviews`, {
         method: "POST",
@@ -397,59 +638,110 @@ const ChatInterface = () => {
         },
         body: JSON.stringify({
           overallLikeness,
-          sessionId: activeSessionId,
+          sessionId: sessionAtClick,
         }),
       });
-      if (!response.ok) return;
+      if (!response.ok) {
+        throw new Error("Failed to save likeness rating");
+      }
       const data = await response.json();
       if (data.accuracy && typeof data.accuracy.overallScore === "number") {
         setAccuracy(data.accuracy);
       }
     } catch (err) {
       console.error("Failed to save likeness rating:", err);
+      if (activeSessionIdRef.current === sessionAtClick) {
+        setMessages((prev) => {
+          const next = prev.map((message, i) =>
+            i === index
+              ? { ...message, ratedLikeness: previousRating }
+              : message,
+          );
+          messagesRef.current = next;
+          return next;
+        });
+      }
+      setActionNotice("Couldn't save your rating. Please try again.");
     }
   };
 
   // SESSION MANAGEMENT
   const startNewConversation = () => {
+    abortActiveRequest();
+    messagesRef.current = [];
+    activeSessionIdRef.current = null;
     setMessages([]);
     setInput("");
     setShowWelcome(true);
     setError(null);
+    setFailedSend(null);
+    setUnsavedSession(null);
+    setActionNotice(null);
     setCopiedIndex(null);
     setIsSidebarOpen(false);
     setActiveSessionId(null);
   };
 
   const loadConversation = (sessionToLoad) => {
-    setMessages(sessionToLoad.messages || []);
+    abortActiveRequest();
+    const loadedMessages = sessionToLoad.messages || [];
+    messagesRef.current = loadedMessages;
+    activeSessionIdRef.current = sessionToLoad._id;
+    setMessages(loadedMessages);
     setActiveSessionId(sessionToLoad._id);
     setShowWelcome(false);
+    setFailedSend(null);
+    setUnsavedSession(null);
+    setActionNotice(null);
     setIsSidebarOpen(false);
   };
 
   const deleteConversation = async (e, sessionId) => {
     e.stopPropagation();
 
+    const previousHistory = chatHistory;
+    const wasActive = activeSessionIdRef.current === sessionId;
+    const previousMessages = messagesRef.current;
+    const previousShowWelcome = showWelcome;
+
+    setSidebarNotice(null);
     setChatHistory((prev) =>
       prev.filter((session) => session._id !== sessionId),
     );
 
-    if (activeSessionId === sessionId) {
+    if (wasActive) {
+      abortActiveRequest();
+      messagesRef.current = [];
+      activeSessionIdRef.current = null;
       setMessages([]);
       setInput("");
       setShowWelcome(true);
       setActiveSessionId(null);
+      setFailedSend(null);
+      setUnsavedSession(null);
+      setActionNotice(null);
     }
 
     try {
       const token = localStorage.getItem("token");
-      await fetch(`${baseUrl}/api/sessions/${sessionId}`, {
+      const response = await fetch(`${baseUrl}/api/sessions/${sessionId}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
+      if (!response.ok) {
+        throw new Error("Failed to delete session");
+      }
     } catch (err) {
       console.error("Failed to delete session from DB:", err);
+      setChatHistory(previousHistory);
+      if (wasActive && activeSessionIdRef.current === null) {
+        messagesRef.current = previousMessages;
+        activeSessionIdRef.current = sessionId;
+        setMessages(previousMessages);
+        setActiveSessionId(sessionId);
+        setShowWelcome(previousShowWelcome);
+      }
+      setSidebarNotice("Couldn't delete that conversation. Please try again.");
     }
   };
 
@@ -554,6 +846,51 @@ const ChatInterface = () => {
         </div>
 
         <div className="sidebar-content">
+          {sidebarNotice && (
+            <div className="sidebar-notice" role="alert">
+              <div className="sidebar-notice-text">{sidebarNotice}</div>
+              <button
+                type="button"
+                className="sidebar-dismiss-btn"
+                onClick={() => setSidebarNotice(null)}
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {historyError && (
+            <div className="sidebar-error-card" role="alert">
+              <div className="sidebar-error-head">
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="recovery-error-icon"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span>{historyError}</span>
+              </div>
+              <button
+                type="button"
+                className="recovery-btn-primary sidebar-retry-btn"
+                onClick={fetchHistory}
+                disabled={historyLoading}
+              >
+                {historyLoading ? "Retrying..." : "Retry"}
+              </button>
+            </div>
+          )}
+
           {!activeSessionId && (
             <div className="history-item active">
               <div
@@ -779,7 +1116,10 @@ const ChatInterface = () => {
             )}
 
             {messages.map((message, index) => (
-              <div key={index} className={`message-wrapper ${message.role}`}>
+              <div
+                key={index}
+                className={`message-wrapper ${message.role}${message.failed ? " failed" : ""}`}
+              >
                 <div className="message-card">
                   {message.role === "assistant" && (
                     <div className="message-header">
@@ -924,31 +1264,172 @@ const ChatInterface = () => {
         </div>
 
         <div className="floating-input-wrapper">
-          <div className="input-box">
-            <textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Enter a message..."
-              rows="1"
-              onKeyDown={handleKeyPress}
-            />
-            <div className="input-controls">
-              <button
-                onClick={sendMessage}
-                disabled={!input.trim() || loading}
-                className={`send-btn ${!input.trim() || loading ? "disabled" : ""}`}
-              >
+          {failedSend && (
+            <div className="inline-recovery-bar" role="alert">
+              <div className="recovery-bar-content">
                 <svg
-                  width="16"
-                  height="16"
+                  width="18"
+                  height="18"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="recovery-error-icon"
+                  aria-hidden="true"
                 >
-                  <line x1="12" y1="19" x2="12" y2="5"></line>
-                  <polyline points="5 12 12 5 19 12"></polyline>
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
                 </svg>
+                <span className="recovery-bar-text">
+                  Couldn&apos;t reach your twin right now. Your message wasn&apos;t lost.
+                </span>
+              </div>
+              <div className="recovery-bar-actions">
+                <button
+                  type="button"
+                  className="recovery-btn-primary"
+                  onClick={retryFailedSend}
+                  disabled={loading}
+                >
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  className="recovery-btn-secondary"
+                  onClick={restoreFailedDraft}
+                  disabled={loading}
+                >
+                  Edit Draft
+                </button>
+                <button
+                  type="button"
+                  className="recovery-btn-secondary"
+                  onClick={dismissFailedSend}
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
+
+          {unsavedSession && (
+            <div className="inline-recovery-bar" role="alert">
+              <div className="recovery-bar-content">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="recovery-error-icon"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span className="recovery-bar-text">
+                  Couldn&apos;t save this conversation. Your messages are still here.
+                </span>
+              </div>
+              <div className="recovery-bar-actions">
+                <button
+                  type="button"
+                  className="recovery-btn-primary"
+                  onClick={retrySaveSession}
+                  disabled={unsavedSession.isSaving}
+                >
+                  {unsavedSession.isSaving ? "Saving..." : "Retry Save"}
+                </button>
+                <button
+                  type="button"
+                  className="recovery-btn-secondary"
+                  onClick={() => setUnsavedSession(null)}
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
+
+          {actionNotice && (
+            <div className="inline-recovery-bar" role="alert">
+              <div className="recovery-bar-content">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="recovery-error-icon"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span className="recovery-bar-text">{actionNotice}</span>
+              </div>
+              <div className="recovery-bar-actions">
+                <button
+                  type="button"
+                  className="recovery-btn-secondary"
+                  onClick={() => setActionNotice(null)}
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className={`input-box ${loading ? "is-sending" : ""}`}>
+            <textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={
+                loading ? "Waiting for reply..." : "Enter a message..."
+              }
+              rows="1"
+              onKeyDown={handleKeyPress}
+            />
+            <div className="input-controls">
+              {loading && (
+                <span className="sending-status-label" aria-live="polite">
+                  Sending...
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => sendMessage()}
+                disabled={!input.trim() || loading}
+                aria-label={loading ? "Sending message" : "Send message"}
+                aria-busy={loading}
+                className={`send-btn ${!input.trim() || loading ? "disabled" : ""}`}
+              >
+                {loading ? (
+                  <span className="send-spinner" aria-hidden="true" />
+                ) : (
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <line x1="12" y1="19" x2="12" y2="5"></line>
+                    <polyline points="5 12 12 5 19 12"></polyline>
+                  </svg>
+                )}
               </button>
             </div>
           </div>
