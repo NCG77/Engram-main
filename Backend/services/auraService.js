@@ -27,6 +27,7 @@ async function updateAuraForUser(userId) {
   const job = (async () => {
     const diaries = await Diary.find({ userId }).sort({ createdAt: 1 });
     if (!diaries.length) {
+      await Aura.deleteOne({ userId });
       return null;
     }
 

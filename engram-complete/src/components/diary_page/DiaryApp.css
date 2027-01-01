@@ -273,7 +273,7 @@
   flex-direction: column;
   gap: 20px;
   position: relative;
-  padding: 20px;
+  padding: 56px 20px 20px;
 }
 
 .diary-title-input {
@@ -374,7 +374,7 @@
 }
 
 .journal-display {
-  padding: 20px;
+  padding: 56px 20px 20px;
   max-width: 800px;
   margin: 0 auto;
   width: 100%;
@@ -645,4 +645,163 @@
   .page-back-button .back-btn-text {
     display: none;
   }
+}
+
+/* Inline Entry Edit & Delete Controls */
+.entry-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.entry-toolbar .back-button {
+  margin-bottom: 0;
+}
+
+.entry-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.entry-action-btn,
+.entry-secondary-btn {
+  padding: 7px 14px;
+  border-radius: 9999px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.dark-mode .entry-action-btn,
+.dark-mode .entry-secondary-btn {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--dark-text);
+}
+
+.dark-mode .entry-action-btn:hover:not(:disabled),
+.dark-mode .entry-secondary-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.light-mode .entry-action-btn,
+.light-mode .entry-secondary-btn {
+  background: transparent;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  color: var(--light-text);
+}
+
+.light-mode .entry-action-btn:hover:not(:disabled),
+.light-mode .entry-secondary-btn:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.45);
+}
+
+.entry-action-btn.danger {
+  border-color: rgba(255, 180, 171, 0.45);
+  color: #ffb4ab;
+}
+
+.light-mode .entry-action-btn.danger {
+  border-color: rgba(185, 28, 28, 0.35);
+  color: #b91c1c;
+}
+
+.entry-action-btn.danger:hover:not(:disabled) {
+  background: rgba(147, 0, 10, 0.25);
+  border-color: rgba(255, 180, 171, 0.75);
+}
+
+.light-mode .entry-action-btn.danger:hover:not(:disabled) {
+  background: rgba(185, 28, 28, 0.08);
+  border-color: #b91c1c;
+}
+
+.entry-action-btn.danger.solid {
+  background: #93000a;
+  border-color: #ffb4ab;
+  color: #ffdad6;
+}
+
+.light-mode .entry-action-btn.danger.solid {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #ffffff;
+}
+
+.entry-action-btn:disabled,
+.entry-secondary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.entry-delete-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-bottom: 18px;
+  background: rgba(147, 0, 10, 0.22);
+  border: 1px solid rgba(255, 180, 171, 0.35);
+  color: #ffdad6;
+}
+
+.light-mode .entry-delete-confirm {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.entry-delete-confirm-text {
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.entry-delete-confirm-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.entry-edit-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: -48px;
+  margin-bottom: 12px;
+}
+
+.inline-submit-button {
+  position: static;
+  bottom: auto;
+  border-radius: 9999px;
+  padding: 8px 18px;
+  font-size: 0.875rem;
+}
+
+.entry-error-banner {
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 14px;
+  font-size: 0.85rem;
+  background: rgba(147, 0, 10, 0.25);
+  border: 1px solid rgba(255, 180, 171, 0.4);
+  color: #ffdad6;
+}
+
+.light-mode .entry-error-banner {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
 }

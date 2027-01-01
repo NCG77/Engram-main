@@ -8,6 +8,7 @@ const ResetPassword = lazy(() => import("./components/auth/ResetPassword"));
 const NewPage = lazy(() => import("./components/new_page/new_page"));
 const ChatInterface = lazy(() => import("./components/chat_page/ChatInterface"));
 const DiaryApp = lazy(() => import("./components/diary_page/DiaryApp"));
+const AccountSettings = lazy(() => import("./components/settings/AccountSettings"));
 const LandingPage = lazy(() => import("./components/LandingPage/landing"));
 const PrivacyPolicy = lazy(() => import("./components/policies/PrivacyPolicy"));
 const TermsOfService = lazy(() => import("./components/policies/TermsOfService"));
@@ -89,6 +90,14 @@ const App = () => {
             element={
               <ProtectedRoute>
                 <DiaryApp />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <ProtectedRoute>
+                <AccountSettings />
               </ProtectedRoute>
             }
           />

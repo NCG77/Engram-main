@@ -152,6 +152,107 @@
   background-color: rgba(239, 68, 68, 0.1);
 }
 
+.history-item.confirming-delete {
+  background-color: rgba(147, 0, 10, 0.18);
+  border: 1px solid rgba(255, 180, 171, 0.35);
+  cursor: default;
+}
+
+.light .history-item.confirming-delete {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+}
+
+.session-delete-confirm {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.session-delete-label {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #ffdad6;
+}
+
+.light .session-delete-label {
+  color: #991b1b;
+}
+
+.session-delete-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.session-cancel-btn,
+.session-confirm-btn {
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.session-cancel-btn {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+}
+
+.session-cancel-btn:hover {
+  background: var(--bg-card);
+}
+
+.session-confirm-btn {
+  background: rgba(147, 0, 10, 0.75);
+  border: 1px solid rgba(255, 180, 171, 0.5);
+  color: #ffdad6;
+}
+
+.session-confirm-btn:hover:not(:disabled) {
+  background: #93000a;
+}
+
+.light .session-confirm-btn {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #ffffff;
+}
+
+.session-error-banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  background-color: rgba(147, 0, 10, 0.28);
+  border: 1px solid rgba(255, 180, 171, 0.4);
+  color: #ffdad6;
+}
+
+.light .session-error-banner {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.session-error-dismiss {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
 .new-chat-btn {
   background-color: transparent;
   border: 1px solid var(--border-strong);
@@ -831,7 +932,10 @@
   }
 
   .delete-session-btn {
-    opacity: 0.6;
+    opacity: 0.75;
+    padding: 8px;
+    margin-left: 8px;
+    flex-shrink: 0;
   }
 }
 @media (max-width: 400px) {
