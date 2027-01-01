@@ -5,6 +5,27 @@
   <meta charset="UTF-8" />
   <link rel="icon" type="image/svg+xml" href="./src/components/Assets/Logo.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem("engram-theme");
+        if (stored !== "light" && stored !== "dark") {
+          var legacy = localStorage.getItem("diary-theme");
+          if (legacy === "light" || legacy === "dark") {
+            stored = legacy;
+            localStorage.setItem("engram-theme", stored);
+          } else {
+            stored = "dark";
+          }
+        }
+        document.documentElement.setAttribute("data-theme", stored);
+        document.documentElement.style.colorScheme = stored;
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "dark");
+        document.documentElement.style.colorScheme = "dark";
+      }
+    })();
+  </script>
   <link rel="preload" href="/fonts/Dune_Rise.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

@@ -1,12 +1,13 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
-
-* {
+:where(.auth-page-wrapper),
+:where(.auth-page-wrapper) *,
+:where(.auth-page-wrapper) *::before,
+:where(.auth-page-wrapper) *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
-:root {
+.auth-page-wrapper {
   --primary: #000000;
   --primary-hover: #333333;
   --secondary: #ffffff;
@@ -21,15 +22,13 @@
   --success: #4caf50;
   --shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
   --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-}
 
-.auth-page-wrapper {
   min-height: 100vh;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: "Inter", sans-serif;
+  font-family: var(--font-sans);
   /* Cool gradient background */
   background:
     linear-gradient(135deg, rgba(25, 25, 25, 0.95), rgba(10, 10, 10, 0.9)),
@@ -96,7 +95,7 @@
   transform: translateX(0);
 }
 
-form {
+.auth-page-wrapper form {
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -119,25 +118,25 @@ form {
   position: relative;
 }
 
-input {
+.auth-page-wrapper input {
   width: 100%;
   padding: 15px;
   background-color: var(--input-bg);
   border: 1px solid var(--input-border);
   border-radius: 12px;
-  font-family: "Inter", sans-serif;
+  font-family: var(--font-sans);
   font-size: 14px;
   color: var(--text-dark);
   transition: var(--transition);
 }
 
-input:focus {
+.auth-page-wrapper input:focus {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
 }
 
-input::placeholder {
+.auth-page-wrapper input::placeholder {
   color: var(--text-gray);
 }
 
@@ -435,7 +434,7 @@ input::placeholder {
     display: block;
   }
 
-  form {
+  .auth-page-wrapper form {
     padding: 30px 0;
   }
 }
@@ -460,7 +459,7 @@ input::placeholder {
     margin-bottom: 20px;
   }
 
-  input {
+  .auth-page-wrapper input {
     padding: 12px;
     font-size: 14px;
   }
@@ -470,7 +469,7 @@ input::placeholder {
     padding: 12px 30px;
   }
 
-  form {
+  .auth-page-wrapper form {
     padding: 20px 0;
   }
 }
@@ -494,7 +493,7 @@ input::placeholder {
     margin-bottom: 15px;
   }
 
-  input {
+  .auth-page-wrapper input {
     padding: 10px;
     font-size: 13px;
   }

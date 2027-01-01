@@ -63,22 +63,24 @@
 .policy-back-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  background-color: #000000;
-  color: #ffffff;
-  padding: 0.55rem 1.25rem;
-  border-radius: 9999px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  border: 1px solid #000000;
+  gap: 6px;
+  height: 36px;
+  background-color: #ffffff;
+  color: #111827;
+  padding: 0 14px;
+  border-radius: var(--radius-pill, 9999px);
+  font-size: 0.85rem;
+  font-weight: 500;
+  border: 1px solid #d1d5db;
   cursor: pointer;
   transition: all 0.2s ease;
-  font-family: var(--font-claude-sans, 'Plus Jakarta Sans', sans-serif);
+  font-family: var(--font-sans, "Plus Jakarta Sans", sans-serif);
 }
 
 .policy-back-btn:hover {
-  background-color: #27272a;
-  border-color: #27272a;
+  background-color: #111827;
+  color: #ffffff;
+  border-color: #111827;
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }

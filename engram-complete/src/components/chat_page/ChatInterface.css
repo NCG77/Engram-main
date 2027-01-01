@@ -1,50 +1,13 @@
-@font-face {
-  font-family: "CoolFont";
-  src: url("../LandingPage/assets/Dune_Rise.ttf") format("truetype");
-}
-
-/* Base Theme Variables */
-:root {
-  --bg-sidebar: #121212;
-  --bg-main: #18181a;
-  --bg-card: #202022;
-  --bg-card-user: #2d2d30;
-  --bg-input: #202022;
-
-  --border-subtle: #303033;
-  --border-strong: #3f3f46;
-
-  --text-primary: #e4e4e7;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
-
-  --accent-color: #2d5e56; /* Teal from the send button */
-  --accent-hover: #3b7b70;
-}
-
-/* Light Mode Overrides (if toggled) */
-.light {
-  --bg-sidebar: #f4f4f5;
-  --bg-main: #ffffff;
-  --bg-card: #f4f4f5;
-  --bg-card-user: #e4e4e7;
-  --bg-input: #ffffff;
-  --border-subtle: #e4e4e7;
-  --border-strong: #d4d4d8;
-  --text-primary: #18181b;
-  --text-secondary: #52525b;
-  --text-muted: #a1a1aa;
-}
-
-/* Layout Structure */
+/* Base Theme Variables mapped to semantic tokens */
 .app-container {
+  --accent-color: var(--accent-primary);
+  --accent-hover: var(--accent-primary-hover);
   display: flex;
   height: 100vh;
   width: 100vw;
   background-color: var(--bg-main);
   color: var(--text-primary);
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif;
+  font-family: var(--font-sans);
   overflow: hidden;
   position: relative;
 }
@@ -76,8 +39,7 @@
   margin: 0;
 }
 
-.sidebar-icons,
-.desktop-icons {
+.sidebar-icons {
   display: flex;
   gap: 12px;
   color: var(--text-secondary);
@@ -230,11 +192,11 @@
 
 .quality-bar-fill.good,
 .good {
-  color: #5eead4;
+  color: var(--text-primary);
 }
 
 .quality-bar-fill.good {
-  background: #2d5e56;
+  background: var(--accent-primary);
 }
 
 .quality-bar-fill.ok,
@@ -309,8 +271,8 @@
 }
 
 .quality-pill.good {
-  color: #99f6e4;
-  border-color: #2d5e56;
+  color: var(--text-primary);
+  border-color: var(--border-strong);
 }
 
 .quality-pill.ok {
@@ -328,7 +290,7 @@
 }
 
 .action-icon.active-up {
-  color: #5eead4;
+  color: var(--accent-primary);
 }
 
 .action-icon.active-down {
@@ -337,11 +299,11 @@
 
 .light .quality-bar-fill.good,
 .light .good {
-  color: #0f766e;
+  color: var(--text-primary);
 }
 
 .light .quality-pill.good {
-  color: #0f766e;
+  color: var(--text-primary);
 }
 
 .light .quality-bar-fill.ok,
@@ -363,7 +325,7 @@
 }
 
 .light .action-icon.active-up {
-  color: #0f766e;
+  color: var(--accent-primary);
 }
 
 /* Sidebar Overlay (Mobile Only) */
@@ -515,7 +477,7 @@
 }
 
 .welcome-title {
-  font-family: CoolFont, sans-serif;
+  font-family: var(--font-logo);
   font-size: 2rem;
   margin-bottom: 8px;
   color: var(--text-primary);
@@ -584,7 +546,7 @@
 .model-tag {
   font-size: 0.75rem;
   color: var(--text-muted);
-  font-family: monospace;
+  font-family: var(--font-sans);
 }
 
 .message-content {
@@ -722,7 +684,7 @@
 
 .send-btn {
   background-color: var(--accent-color);
-  color: white;
+  color: var(--accent-contrast);
   border: none;
   border-radius: 50%;
   width: 32px;
@@ -731,7 +693,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: background-color 0.2s, color 0.2s;
 }
 
 .send-btn:hover:not(.disabled) {
@@ -797,7 +759,6 @@
     display: flex;
   }
 
-  .desktop-icons,
   .hide-mobile {
     display: none;
   }
@@ -854,12 +815,14 @@
 .chat-back-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  height: 36px;
   background-color: transparent;
   border: 1px solid var(--border-strong);
   color: var(--text-primary);
-  padding: 6px 14px;
-  border-radius: 9999px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
   font-size: 0.85rem;
   font-weight: 500;
   cursor: pointer;
@@ -877,12 +840,14 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  height: 36px;
   background-color: transparent;
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  padding: 5px 12px;
-  border-radius: 9999px;
-  font-size: 0.82rem;
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -892,7 +857,7 @@
 .sidebar-back-btn:hover {
   color: var(--text-primary);
   background-color: var(--bg-card);
-  border-color: var(--border-strong);
+  border-color: var(--border-hover);
 }
 
 @media (max-width: 600px) {

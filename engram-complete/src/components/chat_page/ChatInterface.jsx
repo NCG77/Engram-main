@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTheme } from "../../context/ThemeContext";
 import "./ChatInterface.css";
 
 const QUALITY_METRICS = [
@@ -97,16 +98,7 @@ const ChatInterface = () => {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [personality, setPersonality] = useState(null);
-  const [isDarkMode, setIsDarkMode] = useState(true);
-
-  useEffect(() => {
-    return () => {
-      document.body.removeAttribute("data-theme");
-      document.body.classList.remove("dark-mode", "light-mode");
-      document.body.style.backgroundColor = "";
-      document.body.style.color = "";
-    };
-  }, []);
+  const { isDarkMode, toggleTheme } = useTheme();
 
   const [showWelcome, setShowWelcome] = useState(true);
   const [error, setError] = useState(null);
@@ -232,14 +224,10 @@ const ChatInterface = () => {
     fetchHistory();
   }, [baseUrl]);
 
-  // Auto-scroll & Theme
+  // Auto-scroll
   useEffect(() => {
     scrollToBottom();
   }, [messages, loading]);
-
-  useEffect(() => {
-    document.body.setAttribute("data-theme", isDarkMode ? "dark" : "light");
-  }, [isDarkMode]);
 
   const scrollToBottom = () => {
     setTimeout(() => {
@@ -377,8 +365,6 @@ const ChatInterface = () => {
       console.error("Failed to copy text: ", err);
     }
   };
-
-  const toggleTheme = () => setIsDarkMode(!isDarkMode);
 
   const rateLikeness = async (overallLikeness, index) => {
     const token = localStorage.getItem("token");
@@ -525,6 +511,7 @@ const ChatInterface = () => {
             <button
               className="mobile-close-btn"
               onClick={() => setIsSidebarOpen(false)}
+              aria-label="Close sidebar"
             >
               <svg
                 width="18"
@@ -538,18 +525,6 @@ const ChatInterface = () => {
                 <line x1="6" y1="6" x2="18" y2="18"></line>
               </svg>
             </button>
-            <div className="desktop-icons">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="M4 6h16M4 12h16M4 18h16"></path>
-              </svg>
-            </div>
           </div>
         </div>
 

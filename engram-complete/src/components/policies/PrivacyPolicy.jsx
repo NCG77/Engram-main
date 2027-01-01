@@ -7,10 +7,6 @@ const PrivacyPolicy = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.body.classList.remove('dark-mode', 'light-mode');
-    document.body.removeAttribute('data-theme');
-    document.body.style.backgroundColor = '#ffffff';
-    document.body.style.color = '#111111';
   }, []);
 
   const handleBack = () => {

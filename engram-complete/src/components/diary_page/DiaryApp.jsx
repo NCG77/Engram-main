@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getDiaryEntries, createDiaryEntry } from "../../api/index";
+import { useTheme } from "../../context/ThemeContext";
 
 const Moon = ({ size = 18 }) => (
   <svg
@@ -237,9 +238,9 @@ const DiarySidebar = ({ entries, onSelectEntry, isDarkMode }) => {
 
 const DiaryApp = () => {
   const navigate = useNavigate();
+  const { isDarkMode, toggleTheme } = useTheme();
   const [entries, setEntries] = useState([]);
   const [selectedEntry, setSelectedEntry] = useState(null);
-  const [isDarkMode, setIsDarkMode] = useState(true);
   const [isSidebarVisible, setIsSidebarVisible] = useState(false);
   const [isMobileView, setIsMobileView] = useState(false);
 
@@ -258,41 +259,22 @@ const DiaryApp = () => {
   }, []);
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem("diary-theme");
-    if (savedTheme === "light") {
-      setIsDarkMode(false);
-    } else {
-      setIsDarkMode(true);
-    }
-
-    return () => {
-      document.body.classList.remove("dark-mode", "light-mode");
-      document.body.removeAttribute("data-theme");
-      document.body.style.backgroundColor = "";
-      document.body.style.color = "";
-    };
-
+    let cancelled = false;
     (async () => {
       try {
         const data = await getDiaryEntries();
-        setEntries(data);
+        if (!cancelled && Array.isArray(data)) {
+          setEntries(data);
+        }
       } catch (err) {
         console.error("Failed to load diary entries", err);
-        alert(
-          "Could not load diary entries. Please make sure you're logged in.",
-        );
       }
     })();
-  }, []);
 
-  const toggleTheme = () => {
-    setIsDarkMode(!isDarkMode);
-    if (isDarkMode) {
-      localStorage.setItem("diary-theme", "light");
-    } else {
-      localStorage.setItem("diary-theme", "dark");
-    }
-  };
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const toggleSidebar = () => {
     setIsSidebarVisible(!isSidebarVisible);
