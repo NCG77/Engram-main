@@ -241,7 +241,9 @@ const DiaryApp = () => {
   const [selectedEntry, setSelectedEntry] = useState(null);
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [isSidebarVisible, setIsSidebarVisible] = useState(false);
-  const [isMobileView, setIsMobileView] = useState(false);
+  const [isMobileView, setIsMobileView] = useState(
+    () => typeof window !== "undefined" && window.innerWidth <= 768,
+  );
 
   useEffect(() => {
     const checkMobileView = () => {
@@ -335,48 +337,57 @@ const DiaryApp = () => {
     setSelectedEntry(null);
   };
 
+  const topBar = (
+    <header className="diary-top-bar">
+      <div className="diary-top-bar-left">
+        {isMobileView && (
+          <MobileSidebarToggle
+            isSidebarVisible={isSidebarVisible}
+            toggleSidebar={toggleSidebar}
+          />
+        )}
+        <button
+          className="page-back-button"
+          onClick={() => navigate("/new_page")}
+          title="Back to Workspace"
+          aria-label="Back to Workspace"
+        >
+          <ArrowLeft size={16} /> <span className="back-btn-text">Workspace</span>
+        </button>
+      </div>
+      <ThemeToggle isDarkMode={isDarkMode} toggleTheme={toggleTheme} />
+    </header>
+  );
+
   return (
     <div
       className={`diary-app-container ${isDarkMode ? "dark-mode" : "light-mode"} ${isMobileView ? "mobile-view" : ""}`}
     >
-      <button
-        className="page-back-button"
-        onClick={() => navigate("/new_page")}
-        title="Back to Workspace"
-        aria-label="Back to Workspace"
-      >
-        <ArrowLeft size={16} /> <span className="back-btn-text">Workspace</span>
-      </button>
-      <ThemeToggle isDarkMode={isDarkMode} toggleTheme={toggleTheme} />
-
-      {isMobileView && (
-        <MobileSidebarToggle
-          isSidebarVisible={isSidebarVisible}
-          toggleSidebar={toggleSidebar}
-        />
-      )}
-
       {isMobileView ? (
         <>
-          <div
-            className={`diary-sidebar ${isSidebarVisible ? "visible" : "hidden"}`}
-          >
-            <DiarySidebar
-              entries={entries}
-              onSelectEntry={handleSelectEntry}
-              isDarkMode={isDarkMode}
-            />
-          </div>
+          {topBar}
 
-          <div
-            className={`diary-main-content ${!isSidebarVisible ? "visible" : "hidden"}`}
-          >
-            <DiaryForm
-              onSave={handleSaveEntry}
-              selectedEntry={selectedEntry}
-              onBack={handleBack}
-              isDarkMode={isDarkMode}
-            />
+          <div className="diary-mobile-body">
+            <div
+              className={`diary-sidebar ${isSidebarVisible ? "visible" : "hidden"}`}
+            >
+              <DiarySidebar
+                entries={entries}
+                onSelectEntry={handleSelectEntry}
+                isDarkMode={isDarkMode}
+              />
+            </div>
+
+            <div
+              className={`diary-main-content ${!isSidebarVisible ? "visible" : "hidden"}`}
+            >
+              <DiaryForm
+                onSave={handleSaveEntry}
+                selectedEntry={selectedEntry}
+                onBack={handleBack}
+                isDarkMode={isDarkMode}
+              />
+            </div>
           </div>
         </>
       ) : (
@@ -390,12 +401,15 @@ const DiaryApp = () => {
           </div>
 
           <div className="diary-main-content">
-            <DiaryForm
-              onSave={handleSaveEntry}
-              selectedEntry={selectedEntry}
-              onBack={handleBack}
-              isDarkMode={isDarkMode}
-            />
+            {topBar}
+            <div className="diary-editor-area">
+              <DiaryForm
+                onSave={handleSaveEntry}
+                selectedEntry={selectedEntry}
+                onBack={handleBack}
+                isDarkMode={isDarkMode}
+              />
+            </div>
           </div>
         </>
       )}

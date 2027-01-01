@@ -269,6 +269,7 @@
   font-size: 0.8rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .twin-quality-btn:hover,
@@ -281,13 +282,24 @@
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 260px;
+  width: min(260px, calc(100vw - 24px));
   padding: 14px;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
   z-index: 20;
+}
+
+@media (max-width: 480px) {
+  .twin-quality-panel {
+    position: fixed;
+    top: 64px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: calc(100vw - 24px);
+  }
 }
 
 .reply-quality {
@@ -576,8 +588,12 @@
 }
 
 .message-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin-bottom: 12px;
-  padding-bottom: 12px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -585,6 +601,10 @@
   font-size: 0.75rem;
   color: var(--text-muted);
   font-family: monospace;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .message-content {
@@ -594,17 +614,29 @@
 }
 
 .message-actions {
-  position: absolute;
-  top: 12px;
-  right: 12px;
   display: flex;
-  gap: 8px;
-  opacity: 0;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  opacity: 1;
   transition: opacity 0.2s;
 }
 
-.message-card:hover .message-actions {
-  opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+  .message-actions {
+    opacity: 0;
+  }
+
+  .message-card:hover .message-actions,
+  .message-card:focus-within .message-actions {
+    opacity: 1;
+  }
+}
+
+@media (hover: none), (max-width: 768px) {
+  .message-actions {
+    opacity: 1;
+  }
 }
 
 .action-icon {
@@ -612,8 +644,19 @@
   border: none;
   color: var(--text-muted);
   cursor: pointer;
-  padding: 4px;
-  border-radius: 4px;
+  padding: 6px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (hover: none), (max-width: 768px) {
+  .action-icon {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 10px;
+  }
 }
 
 .action-icon:hover {
@@ -681,6 +724,7 @@
 
 .input-box textarea {
   width: 100%;
+  box-sizing: border-box;
   background: transparent;
   border: none;
   outline: none;
@@ -689,6 +733,7 @@
   font-size: 0.95rem;
   resize: none;
   max-height: 150px;
+  overflow-y: hidden;
   padding: 8px 0;
   line-height: 1.5;
 }
