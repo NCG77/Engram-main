@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./styles.css";
 
@@ -87,7 +87,7 @@ const ForgotPassword = () => {
                   try {
                     const url = new URL(resetUrl, window.location.origin);
                     navigate(`${url.pathname}${url.search}`);
-                  } catch (err) {
+                  } catch {
                     navigate("/reset-password");
                   }
                 }}
