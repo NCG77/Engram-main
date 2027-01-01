@@ -116,8 +116,11 @@ const ChatInterface = () => {
   const [copiedIndex, setCopiedIndex] = useState(null);
   const [accuracy, setAccuracy] = useState({ overallScore: 0 });
   const [showAccuracy, setShowAccuracy] = useState(false);
+  const [pendingDeleteSession, setPendingDeleteSession] = useState(null);
+  const [deleteError, setDeleteError] = useState(null);
 
   const messagesEndRef = useRef(null);
+  const isSendingRef = useRef(false);
   const navigate = useNavigate();
 
   // Safe environment variable access
@@ -241,22 +244,26 @@ const ChatInterface = () => {
     document.body.setAttribute("data-theme", isDarkMode ? "dark" : "light");
   }, [isDarkMode]);
 
+  useEffect(() => {
+    if (!pendingDeleteSession) return;
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setPendingDeleteSession(null);
+      }
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [pendingDeleteSession]);
+
   const scrollToBottom = () => {
     setTimeout(() => {
       messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, 100);
   };
 
-  // SEND MESSAGE (UI Update + MongoDB Sync)
-  const sendMessage = async () => {
-    if (showWelcome) setShowWelcome(false);
-    if (input.trim() === "" || !personality) return;
-
-    const userText = input;
-    const userMessage = { role: "user", content: userText };
-
-    setMessages((prev) => [...prev, userMessage]);
-    setInput("");
+  // Shared chat request + MongoDB sync helper
+  const executeChatTurn = async ({ userText, historyForApi, baseMessages }) => {
+    isSendingRef.current = true;
     setLoading(true);
     setError(null);
     setTimeout(() => scrollToBottom(), 100);
@@ -273,13 +280,13 @@ const ChatInterface = () => {
         },
         body: JSON.stringify({
           userMessage: userText,
-          history: messages.map((m) => ({ role: m.role, content: m.content })),
+          history: historyForApi,
           sessionId: activeSessionId,
         }),
       });
 
       if (!chatResponse.ok) {
-        const errorData = await chatResponse.json();
+        const errorData = await chatResponse.json().catch(() => ({}));
         throw new Error(errorData.error || "Failed to get AI response");
       }
 
@@ -292,11 +299,12 @@ const ChatInterface = () => {
         content: chatData.assistantMessage,
         turnScores: chatData.turnScores || null,
       };
-      const updatedMessages = [...messages, userMessage, botMessage];
+      const updatedMessages = [...baseMessages, botMessage];
       setMessages(updatedMessages);
 
-      // Sync with MongoDB
-      const currentTokens = updatedMessages.length * 12;
+      // Sync with MongoDB (exclude synthetic error bubbles)
+      const persistedMessages = updatedMessages.filter((m) => !m.isError);
+      const currentTokens = persistedMessages.length * 12;
 
       if (!activeSessionId) {
         // POST: Brand new session
@@ -310,7 +318,7 @@ const ChatInterface = () => {
           },
           body: JSON.stringify({
             title,
-            messages: updatedMessages,
+            messages: persistedMessages,
             tokens: currentTokens,
           }),
         });
@@ -331,7 +339,7 @@ const ChatInterface = () => {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              messages: updatedMessages,
+              messages: persistedMessages,
               tokens: currentTokens,
             }),
           },
@@ -346,19 +354,75 @@ const ChatInterface = () => {
           );
         }
       }
-    } catch (error) {
-      console.error("Error during chat or DB save:", error);
+    } catch (err) {
+      console.error("Error during chat or DB save:", err);
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
-          content: `I'm sorry, I'm having trouble connecting to my thoughts right now. (${error.message})`,
+          content: `I'm sorry, I'm having trouble connecting to my thoughts right now. (${err.message})`,
+          isError: true,
+          retryPrompt: userText,
         },
       ]);
     } finally {
+      isSendingRef.current = false;
       setLoading(false);
       setTimeout(() => scrollToBottom(), 100);
     }
+  };
+
+  // SEND MESSAGE (UI Update + MongoDB Sync)
+  const sendMessage = async () => {
+    if (loading || isSendingRef.current) return;
+    if (input.trim() === "" || !personality) return;
+    if (showWelcome) setShowWelcome(false);
+
+    const userText = input;
+    const userMessage = { role: "user", content: userText };
+    const historyForApi = messages
+      .filter((m) => !m.isError)
+      .map((m) => ({ role: m.role, content: m.content }));
+    const baseMessages = [...messages, userMessage];
+
+    setMessages(baseMessages);
+    setInput("");
+
+    await executeChatTurn({ userText, historyForApi, baseMessages });
+  };
+
+  const retryMessage = async (errorIndex) => {
+    if (loading || isSendingRef.current || !personality) return;
+    const failedMessage = messages[errorIndex];
+    if (!failedMessage?.isError || !failedMessage.retryPrompt) return;
+
+    const userText = failedMessage.retryPrompt;
+    const messagesWithoutFailed = messages.filter((_, i) => i !== errorIndex);
+    const cleanPrior = messages
+      .slice(0, errorIndex)
+      .filter((m) => !m.isError);
+
+    // Exclude the matching trailing user message from history since it is sent as userMessage
+    if (
+      cleanPrior.length > 0 &&
+      cleanPrior[cleanPrior.length - 1].role === "user" &&
+      cleanPrior[cleanPrior.length - 1].content === userText
+    ) {
+      cleanPrior.pop();
+    }
+
+    const historyForApi = cleanPrior.map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
+
+    setMessages(messagesWithoutFailed);
+
+    await executeChatTurn({
+      userText,
+      historyForApi,
+      baseMessages: messagesWithoutFailed,
+    });
   };
 
   const handleKeyPress = (e) => {
@@ -416,6 +480,7 @@ const ChatInterface = () => {
     setInput("");
     setShowWelcome(true);
     setError(null);
+    setDeleteError(null);
     setCopiedIndex(null);
     setIsSidebarOpen(false);
     setActiveSessionId(null);
@@ -425,11 +490,31 @@ const ChatInterface = () => {
     setMessages(sessionToLoad.messages || []);
     setActiveSessionId(sessionToLoad._id);
     setShowWelcome(false);
+    setDeleteError(null);
     setIsSidebarOpen(false);
   };
 
-  const deleteConversation = async (e, sessionId) => {
+  const requestDeleteConversation = (e, session) => {
     e.stopPropagation();
+    setDeleteError(null);
+    setPendingDeleteSession(session);
+  };
+
+  const deleteConversation = async (sessionToDelete) => {
+    if (!sessionToDelete) return;
+    const sessionId = sessionToDelete._id;
+    const sessionTitle = sessionToDelete.title || "this conversation";
+
+    const snapshot = {
+      chatHistory,
+      activeSessionId,
+      messages,
+      showWelcome,
+      input,
+    };
+
+    setPendingDeleteSession(null);
+    setDeleteError(null);
 
     setChatHistory((prev) =>
       prev.filter((session) => session._id !== sessionId),
@@ -444,12 +529,24 @@ const ChatInterface = () => {
 
     try {
       const token = localStorage.getItem("token");
-      await fetch(`${baseUrl}/api/sessions/${sessionId}`, {
+      const response = await fetch(`${baseUrl}/api/sessions/${sessionId}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
+
+      if (!response.ok) {
+        throw new Error(`Delete failed with status ${response.status}`);
+      }
     } catch (err) {
       console.error("Failed to delete session from DB:", err);
+      setChatHistory(snapshot.chatHistory);
+      setActiveSessionId(snapshot.activeSessionId);
+      setMessages(snapshot.messages);
+      setShowWelcome(snapshot.showWelcome);
+      setInput(snapshot.input);
+      setDeleteError(
+        `Could not delete "${sessionTitle}". Your conversation has been restored.`,
+      );
     }
   };
 
@@ -578,7 +675,7 @@ const ChatInterface = () => {
                 <div className="history-details">
                   <span className="history-title">New Session</span>
                   <span className="history-tokens">
-                    {messages.length * 12} Tokens
+                    {messages.filter((m) => !m.isError).length * 12} Tokens
                   </span>
                 </div>
               </div>
@@ -619,8 +716,9 @@ const ChatInterface = () => {
               </div>
               <button
                 className="delete-session-btn"
-                onClick={(e) => deleteConversation(e, session._id)}
+                onClick={(e) => requestDeleteConversation(e, session)}
                 title="Delete Chat"
+                aria-label={`Delete ${session.title}`}
               >
                 <svg
                   width="14"
@@ -750,6 +848,20 @@ const ChatInterface = () => {
           </div>
         </header>
 
+        {deleteError && (
+          <div className="chat-inline-error" role="alert">
+            <span>{deleteError}</span>
+            <button
+              type="button"
+              className="chat-inline-error-dismiss"
+              onClick={() => setDeleteError(null)}
+              aria-label="Dismiss error"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         <div className="chat-scroll-area">
           <div className="chat-messages">
             {messages.length === 0 && showWelcome && (
@@ -780,7 +892,9 @@ const ChatInterface = () => {
 
             {messages.map((message, index) => (
               <div key={index} className={`message-wrapper ${message.role}`}>
-                <div className="message-card">
+                <div
+                  className={`message-card${message.isError ? " error-card" : ""}`}
+                >
                   {message.role === "assistant" && (
                     <div className="message-header">
                       <span className="model-tag">
@@ -789,9 +903,42 @@ const ChatInterface = () => {
                     </div>
                   )}
 
-                  <div className="message-content">{message.content}</div>
+                  <div
+                    className={`message-content${message.isError ? " error-text" : ""}`}
+                  >
+                    {message.content}
+                  </div>
 
-                  {message.role === "assistant" && message.turnScores && (
+                  {message.isError && message.retryPrompt && (
+                    <div className="retry-action-row">
+                      <button
+                        type="button"
+                        className="retry-btn"
+                        onClick={() => retryMessage(index)}
+                        disabled={loading}
+                      >
+                        <svg
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <polyline points="23 4 23 10 17 10"></polyline>
+                          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                        </svg>
+                        <span>Retry</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {message.role === "assistant" &&
+                    !message.isError &&
+                    message.turnScores && (
                     <div className="reply-quality">
                       <span
                         className={`quality-pill ${
@@ -816,7 +963,7 @@ const ChatInterface = () => {
                     </div>
                   )}
 
-                  {message.role === "assistant" && (
+                  {message.role === "assistant" && !message.isError && (
                     <div className="message-actions">
                       <button
                         className={`action-icon ${message.ratedLikeness >= 7 ? "active-up" : ""}`}
@@ -953,6 +1100,47 @@ const ChatInterface = () => {
             </div>
           </div>
         </div>
+
+        {pendingDeleteSession && (
+          <div
+            className="delete-modal-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-modal-title"
+            aria-describedby="delete-modal-desc"
+            onClick={() => setPendingDeleteSession(null)}
+          >
+            <div
+              className="delete-modal"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="delete-modal-copy">
+                <h2 id="delete-modal-title" className="delete-modal-title">
+                  Delete conversation?
+                </h2>
+                <p id="delete-modal-desc" className="delete-modal-desc">
+                  This permanently removes &apos;{pendingDeleteSession.title}&apos; from your chat history. You cannot undo this action.
+                </p>
+              </div>
+              <div className="delete-modal-actions">
+                <button
+                  type="button"
+                  className="modal-cancel-btn"
+                  onClick={() => setPendingDeleteSession(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="modal-delete-btn"
+                  onClick={() => deleteConversation(pendingDeleteSession)}
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );

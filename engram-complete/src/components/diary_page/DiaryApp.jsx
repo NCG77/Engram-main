@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { getDiaryEntries, createDiaryEntry } from "../../api/index";
 
@@ -112,10 +112,17 @@ const MobileSidebarToggle = ({ isSidebarVisible, toggleSidebar }) => {
   );
 };
 
-const DiaryForm = ({ onSave, selectedEntry, onBack, isDarkMode }) => {
+const DiaryForm = ({
+  onSave,
+  selectedEntry,
+  onBack,
+  isDarkMode,
+  formResetCount,
+}) => {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [isViewing, setIsViewing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const formatDateTime = (dateStr) => {
     const date = new Date(dateStr);
@@ -139,12 +146,26 @@ const DiaryForm = ({ onSave, selectedEntry, onBack, isDarkMode }) => {
     }
   }, [selectedEntry]);
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+    if (formResetCount > 0 && !selectedEntry) {
+      setTitle("");
+      setContent("");
+    }
+  }, [formResetCount, selectedEntry]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!content.trim()) return;
-    onSave({ title, content });
-    setTitle("");
-    setContent("");
+    if (!content.trim() || isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const saved = await onSave({ title, content });
+      if (saved) {
+        setTitle("");
+        setContent("");
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleBackClick = () => {
@@ -193,8 +214,8 @@ const DiaryForm = ({ onSave, selectedEntry, onBack, isDarkMode }) => {
         required
       />
 
-      <button type="submit" className="submit-button">
-        Submit Entry
+      <button type="submit" className="submit-button" disabled={isSubmitting}>
+        {isSubmitting ? "Saving..." : "Submit Entry"}
       </button>
     </form>
   );
@@ -235,6 +256,36 @@ const DiarySidebar = ({ entries, onSelectEntry, isDarkMode }) => {
   );
 };
 
+const DiaryErrorBanner = ({ bannerError, onDismiss, isRetrying }) => {
+  if (!bannerError) return null;
+
+  return (
+    <div className="diary-error-banner" role="alert">
+      <span className="diary-error-message">{bannerError.message}</span>
+      <div className="diary-error-actions">
+        {bannerError.onRetry && (
+          <button
+            type="button"
+            className="diary-banner-retry-btn"
+            onClick={bannerError.onRetry}
+            disabled={isRetrying}
+          >
+            {isRetrying ? "Retrying..." : "Retry"}
+          </button>
+        )}
+        <button
+          type="button"
+          className="diary-banner-dismiss-btn"
+          onClick={onDismiss}
+          aria-label="Dismiss error"
+        >
+          Dismiss
+        </button>
+      </div>
+    </div>
+  );
+};
+
 const DiaryApp = () => {
   const navigate = useNavigate();
   const [entries, setEntries] = useState([]);
@@ -242,6 +293,30 @@ const DiaryApp = () => {
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [isSidebarVisible, setIsSidebarVisible] = useState(false);
   const [isMobileView, setIsMobileView] = useState(false);
+  const [bannerError, setBannerError] = useState(null);
+  const [isRetrying, setIsRetrying] = useState(false);
+  const [formResetCount, setFormResetCount] = useState(0);
+
+  const apiBaseUrl =
+    import.meta.env.VITE_REACT_APP_BACKEND_BASEURL || "http://localhost:5000";
+
+  const loadEntries = useCallback(async () => {
+    setIsRetrying(true);
+    setBannerError(null);
+    try {
+      const data = await getDiaryEntries();
+      setEntries(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("Failed to load diary entries", err);
+      setBannerError({
+        message:
+          "Could not load diary entries. Please make sure you're logged in.",
+        onRetry: () => loadEntries(),
+      });
+    } finally {
+      setIsRetrying(false);
+    }
+  }, []);
 
   useEffect(() => {
     const checkMobileView = () => {
@@ -265,25 +340,15 @@ const DiaryApp = () => {
       setIsDarkMode(true);
     }
 
+    loadEntries();
+
     return () => {
       document.body.classList.remove("dark-mode", "light-mode");
       document.body.removeAttribute("data-theme");
       document.body.style.backgroundColor = "";
       document.body.style.color = "";
     };
-
-    (async () => {
-      try {
-        const data = await getDiaryEntries();
-        setEntries(data);
-      } catch (err) {
-        console.error("Failed to load diary entries", err);
-        alert(
-          "Could not load diary entries. Please make sure you're logged in.",
-        );
-      }
-    })();
-  }, []);
+  }, [loadEntries]);
 
   const toggleTheme = () => {
     setIsDarkMode(!isDarkMode);
@@ -298,30 +363,58 @@ const DiaryApp = () => {
     setIsSidebarVisible(!isSidebarVisible);
   };
 
-  const handleSaveEntry = async ({ title, content }) => {
+  const syncAuraPersonality = useCallback(async () => {
+    setIsRetrying(true);
+    setBannerError(null);
     try {
       const token = localStorage.getItem("token");
-      const data = await createDiaryEntry({ title, content });
-      setEntries([data.diaryEntry, ...entries]);
-      setSelectedEntry(null);
-      if (isMobileView) {
-        setIsSidebarVisible(false);
-      }
-      const auraRes = await fetch(
-        `${import.meta.env.VITE_REACT_APP_BACKEND_BASEURL}/api/aura/update`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+      const auraRes = await fetch(`${apiBaseUrl}/api/aura/update`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
+      if (!auraRes.ok) {
+        throw new Error(`Aura update failed with status ${auraRes.status}`);
+      }
       const auraData = await auraRes.json();
       console.log("Updated aura/personality:", auraData.personality);
     } catch (err) {
-      console.error("Failed to create entry or update aura", err);
-      alert("Something went wrong. Please try again.");
+      console.error("Failed to update aura", err);
+      setBannerError({
+        message:
+          "Your diary entry was saved, but updating your digital twin failed.",
+        onRetry: () => syncAuraPersonality(),
+      });
+    } finally {
+      setIsRetrying(false);
     }
+  }, [apiBaseUrl]);
+
+  const handleSaveEntry = async ({ title, content }) => {
+    setIsRetrying(true);
+    setBannerError(null);
+    try {
+      const data = await createDiaryEntry({ title, content });
+      setEntries((prev) => [data.diaryEntry, ...prev]);
+      setSelectedEntry(null);
+      setFormResetCount((count) => count + 1);
+      if (isMobileView) {
+        setIsSidebarVisible(false);
+      }
+    } catch (err) {
+      console.error("Failed to create diary entry", err);
+      setBannerError({
+        message:
+          "Could not save your diary entry. Your draft is still here—please try again.",
+        onRetry: () => handleSaveEntry({ title, content }),
+      });
+      setIsRetrying(false);
+      return false;
+    }
+
+    await syncAuraPersonality();
+    return true;
   };
 
   const handleSelectEntry = (entry) => {
@@ -371,11 +464,17 @@ const DiaryApp = () => {
           <div
             className={`diary-main-content ${!isSidebarVisible ? "visible" : "hidden"}`}
           >
+            <DiaryErrorBanner
+              bannerError={bannerError}
+              onDismiss={() => setBannerError(null)}
+              isRetrying={isRetrying}
+            />
             <DiaryForm
               onSave={handleSaveEntry}
               selectedEntry={selectedEntry}
               onBack={handleBack}
               isDarkMode={isDarkMode}
+              formResetCount={formResetCount}
             />
           </div>
         </>
@@ -390,11 +489,17 @@ const DiaryApp = () => {
           </div>
 
           <div className="diary-main-content">
+            <DiaryErrorBanner
+              bannerError={bannerError}
+              onDismiss={() => setBannerError(null)}
+              isRetrying={isRetrying}
+            />
             <DiaryForm
               onSave={handleSaveEntry}
               selectedEntry={selectedEntry}
               onBack={handleBack}
               isDarkMode={isDarkMode}
+              formResetCount={formResetCount}
             />
           </div>
         </>
