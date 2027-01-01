@@ -13,7 +13,16 @@ const PrivacyPolicy = lazy(() => import("./components/policies/PrivacyPolicy"));
 const TermsOfService = lazy(() => import("./components/policies/TermsOfService"));
 
 const PageLoader = () => (
-  <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "var(--font-claude-sans, system-ui, sans-serif)", color: "#111" }}>
+  <div
+    style={{
+      minHeight: "100vh",
+      display: "grid",
+      placeItems: "center",
+      fontFamily: "var(--font-sans, system-ui, sans-serif)",
+      backgroundColor: "var(--bg-canvas)",
+      color: "var(--text-primary)",
+    }}
+  >
     Loading...
   </div>
 );

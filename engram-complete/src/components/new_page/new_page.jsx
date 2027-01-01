@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useTheme } from '../../context/ThemeContext';
 import './new_page.css';
 
 class Pixel {
@@ -330,7 +331,12 @@ if (typeof window !== 'undefined') {
 
 const NewPage = () => {
   const navigate = useNavigate();
+  const { isDarkMode, toggleTheme } = useTheme();
   const [userName, setUserName] = useState('');
+
+  const pixelColors = isDarkMode
+    ? '#ffffff, #e4e4e7, #a1a1aa, #52525b'
+    : '#111827, #4b5563, #9ca3af, #d1d5db';
 
   useEffect(() => {
     const storedName = localStorage.getItem('userName');
@@ -354,6 +360,44 @@ const NewPage = () => {
         </Link>
 
         <div className="new-page-nav-right">
+          <button
+            type="button"
+            className="nav-theme-toggle"
+            onClick={toggleTheme}
+            aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {isDarkMode ? (
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+              </svg>
+            ) : (
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            )}
+          </button>
           {userName && (
             <div className="user-pill">
               <span className="user-dot"></span>
@@ -382,11 +426,11 @@ const NewPage = () => {
         <div className="cards-grid">
           {/* Card 1: Replica */}
           <Link to="/chat" className="workspace-card-link">
-            <div className="workspace-card" style={{ '--active-color': '#ffffff' }}>
+            <div className="workspace-card">
               <PixelCanvasDOM
                 gap="14"
                 speed="14"
-                colors="#ffffff, #e4e4e7, #a1a1aa, #52525b"
+                colors={pixelColors}
                 noFocus={false}
               />
               <div className="card-inner">
@@ -440,11 +484,11 @@ const NewPage = () => {
 
           {/* Card 2: Diary */}
           <Link to="/diary" className="workspace-card-link">
-            <div className="workspace-card" style={{ '--active-color': '#ffffff' }}>
+            <div className="workspace-card">
               <PixelCanvasDOM
                 gap="14"
                 speed="14"
-                colors="#ffffff, #e4e4e7, #a1a1aa, #52525b"
+                colors={pixelColors}
                 noFocus={false}
               />
               <div className="card-inner">

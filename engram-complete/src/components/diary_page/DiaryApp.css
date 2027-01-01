@@ -1,44 +1,36 @@
-@font-face {
-  font-family: "CoolFont";
-  src: url("../assets/Dune_Rise.ttf") format("truetype");
-}
-
-*,
-*::before,
-*::after {
+:where(.diary-app-container),
+:where(.diary-app-container) *,
+:where(.diary-app-container) *::before,
+:where(.diary-app-container) *::after {
   box-sizing: border-box;
 }
 
 /* Scoped only to DiaryApp */
-
-:root {
-  --dark-bg: #121212;
-  --dark-secondary-bg: #1e1e1e;
-  --dark-border: #333333;
+.diary-app-container {
+  --dark-bg: #070709;
+  --dark-secondary-bg: #121212;
+  --dark-border: rgba(255, 255, 255, 0.12);
   --dark-text: #ffffff;
-  --dark-text-secondary: #a0a0a0;
+  --dark-text-secondary: #a1a1aa;
   --dark-accent: #ffffff;
 
-  --light-bg: #ffffff;
-  --light-secondary-bg: #f5f5f5;
-  --light-border: #e0e0e0;
-  --light-text: #121212;
-  --light-text-secondary: #565656;
-  --light-accent: #000000;
+  --light-bg: #fafafa;
+  --light-secondary-bg: #f4f4f5;
+  --light-border: #e5e7eb;
+  --light-text: #111827;
+  --light-text-secondary: #4b5563;
+  --light-accent: #111827;
 
-  --transition-speed: 0.3s;
-}
+  --transition-speed: 0.25s;
 
-
-
-.diary-app-container {
   display: flex;
   height: 100vh;
   width: 100vw;
   position: fixed;
   top: 0;
   left: 0;
-  transition: background-color var(--transition-speed) ease;
+  font-family: var(--font-sans);
+  transition: background-color var(--transition-speed) ease, color var(--transition-speed) ease;
 }
 
 .diary-app-container.dark-mode {
@@ -169,7 +161,7 @@
   margin-bottom: 1.5rem;
   letter-spacing: 0.05em;
   transition: color var(--transition-speed) ease;
-  font-family: "CoolFont", sans-serif;
+  font-family: var(--font-logo);
 }
 
 .dark-mode .entries-title {
@@ -222,8 +214,9 @@
 .entry-item-title {
   margin: 0 0 8px 0;
   font-size: 1rem;
+  font-weight: 600;
   transition: color var(--transition-speed) ease;
-  font-family: "Roboto Mono", monospace;
+  font-family: var(--font-serif);
 }
 
 .dark-mode .entry-item-title {
@@ -273,18 +266,18 @@
   flex-direction: column;
   gap: 20px;
   position: relative;
-  padding: 20px;
+  padding: 56px 20px 20px;
 }
 
 .diary-title-input {
   padding: 15px;
   font-size: 1rem;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   width: 100%;
   transition: all 0.3s ease;
   margin-bottom: 20px;
   border: 1px solid;
-  font-family: "Roboto Mono", monospace;
+  font-family: var(--font-serif);
 }
 
 .dark-mode .diary-title-input {
@@ -302,12 +295,12 @@
 .diary-content-input {
   padding: 15px;
   font-size: 1rem;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   width: 100%;
   flex: 1;
   resize: none;
   transition: all 0.3s ease;
-  font-family: "Roboto Mono", monospace;
+  font-family: var(--font-sans);
   margin-bottom: 70px;
   border: 1px solid;
   line-height: 1.6;
@@ -374,7 +367,7 @@
 }
 
 .journal-display {
-  padding: 20px;
+  padding: 56px 20px 20px;
   max-width: 800px;
   margin: 0 auto;
   width: 100%;
@@ -410,6 +403,7 @@
 }
 
 .entry-title {
+  font-family: var(--font-serif);
   font-size: 2rem;
   margin-bottom: 0.5rem;
   transition: color var(--transition-speed) ease;
@@ -597,20 +591,20 @@
   top: 18px;
   left: 315px;
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  height: 38px;
+  border: 1px solid var(--border-strong);
+  height: 36px;
   padding: 0 14px;
-  border-radius: 9999px;
-  display: flex;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   cursor: pointer;
   z-index: 15;
   transition: all 0.2s ease;
   font-size: 0.85rem;
   font-weight: 500;
-  font-family: inherit;
+  font-family: var(--font-sans);
 }
 
 .dark-mode .page-back-button {

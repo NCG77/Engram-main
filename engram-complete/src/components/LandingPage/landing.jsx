@@ -27,16 +27,6 @@ export default function LandingPage() {
   const ctaRef = useRef(null);
 
   useEffect(() => {
-    // Reset any leaked styles or classes from other pages
-    document.body.classList.remove("dark-mode", "light-mode");
-    document.body.removeAttribute("data-theme");
-    document.body.style.backgroundColor = "#ffffff";
-    document.body.style.color = "#111111";
-    document.body.style.overflow = "auto";
-    document.documentElement.style.overflow = "auto";
-    document.documentElement.style.height = "auto";
-    document.body.style.height = "auto";
-
     setIsLoaded(true);
   }, []);
 
