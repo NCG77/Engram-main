@@ -6,7 +6,7 @@ const authenticateUser = require("../middleware/authmiddleware");
 
 const chatLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 30,
+  limit: 30,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many chat requests, please slow down" },
