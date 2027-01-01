@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./ChatInterface.css";
 
@@ -127,7 +127,12 @@ const ChatInterface = () => {
       if (typeof import.meta !== "undefined" && import.meta.env) {
         url = import.meta.env.VITE_REACT_APP_BACKEND_BASEURL;
       }
-    } catch (e) {}
+    } catch (e) {
+      console.warn(
+        "Unable to read VITE_REACT_APP_BACKEND_BASEURL, falling back to localhost.",
+        e
+      );
+    }
     return url || "http://localhost:5000";
   };
   const baseUrl = getBaseUrl();

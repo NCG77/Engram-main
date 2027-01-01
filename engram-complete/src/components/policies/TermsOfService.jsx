@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Policies.css';
 
@@ -169,7 +169,7 @@ const TermsOfService = () => {
             </div>
             <div className="policy-card-body">
               <p>
-                We strive for maximum uptime and continuous service reliability. However, Engram is provided on an <strong>"as is"</strong> and <strong>"as available"</strong> operational standard. We reserve the right to schedule platform maintenance, deploy performance patches, and introduce architectural upgrades without liability for temporary interruptions.
+                We strive for maximum uptime and continuous service reliability. However, Engram is provided on an <strong>&quot;as is&quot;</strong> and <strong>&quot;as available&quot;</strong> operational standard. We reserve the right to schedule platform maintenance, deploy performance patches, and introduce architectural upgrades without liability for temporary interruptions.
               </p>
             </div>
           </div>
