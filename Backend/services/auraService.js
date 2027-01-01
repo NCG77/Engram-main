@@ -18,6 +18,10 @@ const FALLBACK_PERSONALITY = {
 
 const inFlight = new Map();
 
+function isAuraSyncing(userId) {
+  return inFlight.has(String(userId));
+}
+
 async function updateAuraForUser(userId) {
   const key = String(userId);
   if (inFlight.has(key)) {
@@ -69,5 +73,6 @@ async function updateAuraForUser(userId) {
 
 module.exports = {
   updateAuraForUser,
+  isAuraSyncing,
   FALLBACK_PERSONALITY,
 };

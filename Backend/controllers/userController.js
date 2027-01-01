@@ -56,9 +56,15 @@ exports.registerUser = async (req, res) => {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    await User.create({ name, email, password: hashedPassword });
+    const user = await User.create({ name, email, password: hashedPassword });
+    const token = signToken(user._id);
 
-    res.status(201).json({ message: "User registered successfully!" });
+    res.status(201).json({
+      message: "User registered successfully!",
+      token,
+      name: user.name,
+      userId: user._id,
+    });
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({ message: "Email already registered" });

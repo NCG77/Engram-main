@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import "./ChatInterface.css";
 
@@ -110,6 +110,8 @@ const ChatInterface = () => {
 
   const [showWelcome, setShowWelcome] = useState(true);
   const [error, setError] = useState(null);
+  const [auraStatus, setAuraStatus] = useState("loading");
+  const [syncTimedOut, setSyncTimedOut] = useState(false);
   const [chatHistory, setChatHistory] = useState([]);
   const [activeSessionId, setActiveSessionId] = useState(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -118,6 +120,9 @@ const ChatInterface = () => {
   const [showAccuracy, setShowAccuracy] = useState(false);
 
   const messagesEndRef = useRef(null);
+  const pollTimerRef = useRef(null);
+  const redirectTimerRef = useRef(null);
+  const isMountedRef = useRef(true);
   const navigate = useNavigate();
 
   // Safe environment variable access
@@ -127,21 +132,48 @@ const ChatInterface = () => {
       if (typeof import.meta !== "undefined" && import.meta.env) {
         url = import.meta.env.VITE_REACT_APP_BACKEND_BASEURL;
       }
-    } catch (e) {}
-    return url || "http://localhost:5000";
+    } catch {
+      // Fallback to local backend
+    }
+    return (url || "http://localhost:5000").replace(/\/$/, "");
   };
   const baseUrl = getBaseUrl();
 
-  // 1. FETCH PERSONALITY
-  useEffect(() => {
-    const fetchUserPersonality = async () => {
+  const clearTimers = useCallback(() => {
+    if (pollTimerRef.current) {
+      clearTimeout(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+    if (redirectTimerRef.current) {
+      clearTimeout(redirectTimerRef.current);
+      redirectTimerRef.current = null;
+    }
+  }, []);
+
+  // 1. FETCH PERSONALITY & READINESS STATUS
+  const fetchUserPersonality = useCallback(
+    async (attempt = 0) => {
+      const MAX_SYNC_POLLS = 24;
+      const POLL_INTERVAL_MS = 2500;
+
+      if (pollTimerRef.current) {
+        clearTimeout(pollTimerRef.current);
+        pollTimerRef.current = null;
+      }
+
       const token = localStorage.getItem("token");
 
       if (!token) {
         console.warn("No token found. Redirecting to auth...");
+        setAuraStatus("auth_required");
         setError("You are not logged in. Redirecting...");
-        setTimeout(() => navigate("/auth"), 1500);
+        redirectTimerRef.current = setTimeout(() => navigate("/auth"), 1500);
         return;
+      }
+
+      if (attempt === 0) {
+        setSyncTimedOut(false);
+        setError(null);
       }
 
       try {
@@ -153,41 +185,98 @@ const ChatInterface = () => {
           },
         });
 
-        const contentType = response.headers.get("content-type");
-        if (contentType && contentType.indexOf("application/json") === -1) {
+        if (!isMountedRef.current) return;
+
+        if (response.status === 401) {
+          setAuraStatus("auth_required");
+          setError("Session expired. Please sign in again.");
+          localStorage.removeItem("token");
+          localStorage.removeItem("userName");
+          redirectTimerRef.current = setTimeout(() => navigate("/auth"), 1500);
+          return;
+        }
+
+        const contentType = response.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
           throw new Error("Server returned HTML. Check backend connection.");
         }
 
-        if (!response.ok) {
-          if (response.status === 404) {
-            setError(
-              "Personality is syncing. This usually takes a moment after your first diary entry.",
-            );
-          } else if (response.status === 401) {
-            setError("Session expired. Please login again.");
-            localStorage.removeItem("token");
-            setTimeout(() => navigate("/auth"), 1500);
+        const data = await response.json();
+        if (!isMountedRef.current) return;
+
+        if (response.status === 404) {
+          if (data?.status === "syncing") {
+            setAuraStatus("syncing");
+            setError(null);
+            if (attempt < MAX_SYNC_POLLS) {
+              pollTimerRef.current = setTimeout(
+                () => fetchUserPersonality(attempt + 1),
+                POLL_INTERVAL_MS,
+              );
+            } else {
+              setSyncTimedOut(true);
+            }
           } else {
-            throw new Error("Failed to fetch personality");
+            setAuraStatus("needs_diary");
+            setError(null);
           }
           return;
         }
 
-        const data = await response.json();
-        if (data && data.personality) {
-          setPersonality(data.personality);
-          setError(null);
-        } else {
-          setError("Personality data is empty.");
+        if (!response.ok) {
+          throw new Error(data?.error || "Failed to fetch personality");
         }
-      } catch (err) {
-        console.error("Error loading personality:", err);
-        setError("Could not load your digital twin. Server might be down.");
-      }
-    };
 
-    fetchUserPersonality();
-  }, [baseUrl, navigate]);
+        if (data?.personality) {
+          setPersonality(data.personality);
+          setAuraStatus("ready");
+          setError(null);
+          setSyncTimedOut(false);
+          return;
+        }
+
+        if (data?.status === "needs_diary") {
+          setAuraStatus("needs_diary");
+          setError(null);
+          return;
+        }
+
+        if (data?.status === "syncing") {
+          setAuraStatus("syncing");
+          setError(null);
+          if (attempt < MAX_SYNC_POLLS) {
+            pollTimerRef.current = setTimeout(
+              () => fetchUserPersonality(attempt + 1),
+              POLL_INTERVAL_MS,
+            );
+          } else {
+            setSyncTimedOut(true);
+          }
+          return;
+        }
+
+        setAuraStatus("error");
+        setError("Personality data is empty.");
+      } catch (err) {
+        if (!isMountedRef.current) return;
+        console.error("Error loading personality:", err);
+        setAuraStatus("error");
+        setError(
+          "Could not load your digital twin. Please check your connection and try again.",
+        );
+      }
+    },
+    [baseUrl, navigate],
+  );
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    fetchUserPersonality(0);
+    return () => {
+      isMountedRef.current = false;
+      clearTimers();
+    };
+  }, [fetchUserPersonality, clearTimers]);
 
   useEffect(() => {
     const fetchAccuracy = async () => {
@@ -454,35 +543,160 @@ const ChatInterface = () => {
   };
 
   // UI RENDERS
-  if (error && !personality) {
-    return (
-      <div className={`app-container ${isDarkMode ? "dark" : "light"}`}>
-        <div className="error-message">
-          <h3>Status Update</h3>
-          <p>{error}</p>
-          <div style={{ display: "flex", gap: "10px", marginTop: "1rem" }}>
-            {error.includes("logged in") || error.includes("Session") ? (
-              <button
-                onClick={() => navigate("/auth")}
-                className="action-btn-primary"
-              >
-                Login
-              </button>
-            ) : (
-              <button
-                onClick={() => window.location.reload()}
-                className="action-btn-primary"
-              >
-                Retry Sync
-              </button>
-            )}
+  if (!personality) {
+    if (auraStatus === "needs_diary") {
+      return (
+        <div className={`app-container ${isDarkMode ? "dark" : "light"}`}>
+          <div className="aura-recovery-shell">
+            <div className="aura-recovery-card">
+              <span className="aura-recovery-badge">Step 1 · Diary Required</span>
+              <div className="aura-recovery-icon" aria-hidden="true">
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                  <path d="M8 7h6" />
+                  <path d="M8 11h8" />
+                </svg>
+              </div>
+              <h2 className="aura-recovery-title">
+                Write your first diary entry to unlock Replica
+              </h2>
+              <p className="aura-recovery-desc">
+                Your Replica is grounded in your personal OCEAN profile, built
+                from your own reflections. Save one diary entry to create your
+                Aura and start chatting.
+              </p>
+              <div className="aura-recovery-actions">
+                <button
+                  type="button"
+                  onClick={() => navigate("/diary")}
+                  className="aura-btn-primary"
+                >
+                  <span>Write First Entry</span>
+                  <span aria-hidden="true">→</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/new_page")}
+                  className="aura-btn-secondary"
+                >
+                  Back to Workspace
+                </button>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    );
-  }
+      );
+    }
 
-  if (!personality) {
+    if (auraStatus === "syncing") {
+      return (
+        <div className={`app-container ${isDarkMode ? "dark" : "light"}`}>
+          <div className="aura-recovery-shell">
+            <div className="aura-recovery-card" role="status" aria-live="polite">
+              <span className="aura-recovery-badge">Syncing Aura</span>
+              <div className="aura-sync-spinner" aria-hidden="true" />
+              <h2 className="aura-recovery-title">
+                Building your personal Aura
+              </h2>
+              <p className="aura-recovery-desc">
+                {syncTimedOut
+                  ? "This is taking a little longer than expected. You can check again or return to your workspace."
+                  : "We're analyzing your diary entry to create your personal OCEAN profile. Chat will open automatically as soon as it's ready."}
+              </p>
+              <div className="aura-recovery-actions">
+                {syncTimedOut && (
+                  <button
+                    type="button"
+                    onClick={() => fetchUserPersonality(0)}
+                    className="aura-btn-primary"
+                  >
+                    Check Status
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => navigate("/new_page")}
+                  className="aura-btn-secondary"
+                >
+                  Back to Workspace
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (auraStatus === "auth_required") {
+      return (
+        <div className={`app-container ${isDarkMode ? "dark" : "light"}`}>
+          <div className="aura-recovery-shell">
+            <div className="aura-recovery-card">
+              <span className="aura-recovery-badge">Session Update</span>
+              <h2 className="aura-recovery-title">Sign in required</h2>
+              <p className="aura-recovery-desc">
+                {error || "Please sign in to access your Replica."}
+              </p>
+              <div className="aura-recovery-actions">
+                <button
+                  type="button"
+                  onClick={() => navigate("/auth")}
+                  className="aura-btn-primary"
+                >
+                  Sign In
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (auraStatus === "error") {
+      return (
+        <div className={`app-container ${isDarkMode ? "dark" : "light"}`}>
+          <div className="aura-recovery-shell">
+            <div className="aura-recovery-card">
+              <span className="aura-recovery-badge">Connection Issue</span>
+              <h2 className="aura-recovery-title">Unable to reach Replica</h2>
+              <p className="aura-recovery-desc">
+                {error || "Could not load your digital twin. Please try again."}
+              </p>
+              <div className="aura-recovery-actions">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuraStatus("loading");
+                    fetchUserPersonality(0);
+                  }}
+                  className="aura-btn-primary"
+                >
+                  Retry Sync
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/new_page")}
+                  className="aura-btn-secondary"
+                >
+                  Back to Workspace
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className={`app-container ${isDarkMode ? "dark" : "light"}`}>
         <div className="loading-message">Loading personality...</div>

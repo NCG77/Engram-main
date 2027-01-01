@@ -1,13 +1,47 @@
 const Aura = require("../models/Aura");
-const { updateAuraForUser } = require("../services/auraService");
+const Diary = require("../models/diary");
+const {
+  updateAuraForUser,
+  isAuraSyncing,
+} = require("../services/auraService");
 
 const getAura = async (req, res) => {
   try {
     const aura = await Aura.findOne({ userId: req.userId });
-    if (!aura) {
-      return res.status(404).json({ error: "No personality found" });
+    if (aura && aura.personality) {
+      const auraObj =
+        typeof aura.toObject === "function" ? aura.toObject() : aura;
+      return res.status(200).json({ ...auraObj, status: "ready" });
     }
-    res.json(aura);
+
+    const syncing = isAuraSyncing(req.userId);
+    const diaryCount = await Diary.countDocuments({ userId: req.userId });
+
+    if (syncing) {
+      return res.status(200).json({
+        status: "syncing",
+        diaryCount,
+        personality: null,
+      });
+    }
+
+    if (diaryCount === 0) {
+      return res.status(200).json({
+        status: "needs_diary",
+        diaryCount: 0,
+        personality: null,
+      });
+    }
+
+    updateAuraForUser(req.userId).catch((err) => {
+      console.error("❌ [Aura] Background update failed:", err.message);
+    });
+
+    return res.status(200).json({
+      status: "syncing",
+      diaryCount,
+      personality: null,
+    });
   } catch (err) {
     console.error("getAura error:", err);
     res.status(500).json({ error: "Failed to load personality" });
