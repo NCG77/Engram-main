@@ -102,7 +102,23 @@ form {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 40px 0;
+  padding: 56px 0 40px;
+}
+
+.auth-back-link {
+  position: absolute;
+  top: 28px;
+  left: 40px;
+  z-index: 10;
+  color: var(--text-gray);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: var(--transition);
+}
+
+.auth-back-link:hover {
+  color: var(--text-dark);
 }
 
 .auth-title {
@@ -225,12 +241,15 @@ input::placeholder {
 }
 
 .auth-simple .overlay {
-  left: -100%;
-  transform: translateX(50%);
+  left: 0;
+  width: 100%;
+  transform: none;
 }
 
 .auth-simple .overlay-right {
+  width: 100%;
   right: 0;
+  transform: none;
 }
 
 .forgot-password:hover {
@@ -430,13 +449,19 @@ input::placeholder {
     position: relative;
   }
 
+  .auth-back-link {
+    position: static;
+    display: inline-flex;
+    margin-top: 20px;
+  }
+
   /* Show mobile toggle buttons */
   .mobile-toggle {
     display: block;
   }
 
   form {
-    padding: 30px 0;
+    padding: 16px 0 30px;
   }
 }
 

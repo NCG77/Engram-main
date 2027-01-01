@@ -127,13 +127,13 @@ export default function LandingPage() {
           </div>
           <div
             className="nav-item nav-signin"
-            onClick={() => navigate("/auth")}
+            onClick={() => navigate("/auth?mode=signin")}
           >
             Sign In
           </div>
           <button
             className="nav-cta-btn"
-            onClick={() => navigate("/auth")}
+            onClick={() => navigate("/auth?mode=signup")}
           >
             Get Started
           </button>
@@ -159,7 +159,7 @@ export default function LandingPage() {
         <div className="hero-actions">
           <button
             className="cta-button cta-primary"
-            onClick={() => navigate("/auth")}
+            onClick={() => navigate("/auth?mode=signup")}
           >
             Free – Start Now
           </button>
@@ -252,7 +252,7 @@ export default function LandingPage() {
         </p>
         <button
           className="cta-button cta-primary cta-large"
-          onClick={() => navigate("/auth")}
+          onClick={() => navigate("/auth?mode=signup")}
         >
           Free – Start Now
         </button>
@@ -342,7 +342,7 @@ export default function LandingPage() {
           <div className="footer-cta-col">
             <button
               className="footer-cta"
-              onClick={() => navigate("/auth")}
+              onClick={() => navigate("/auth?mode=signup")}
             >
               Free – Start Now
             </button>
