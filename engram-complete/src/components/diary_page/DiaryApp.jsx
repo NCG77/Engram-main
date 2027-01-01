@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { getDiaryEntries, createDiaryEntry } from "../../api/index";
+import {
+  getDiaryEntries,
+  createDiaryEntry,
+  updateAura,
+} from "../../api/index";
 
 const Moon = ({ size = 18 }) => (
   <svg
@@ -139,12 +143,14 @@ const DiaryForm = ({ onSave, selectedEntry, onBack, isDarkMode }) => {
     }
   }, [selectedEntry]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!content.trim()) return;
-    onSave({ title, content });
-    setTitle("");
-    setContent("");
+    const saved = await onSave({ title, content });
+    if (saved) {
+      setTitle("");
+      setContent("");
+    }
   };
 
   const handleBackClick = () => {
@@ -242,6 +248,7 @@ const DiaryApp = () => {
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [isSidebarVisible, setIsSidebarVisible] = useState(false);
   const [isMobileView, setIsMobileView] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     const checkMobileView = () => {
@@ -271,18 +278,31 @@ const DiaryApp = () => {
       document.body.style.backgroundColor = "";
       document.body.style.color = "";
     };
+  }, []);
 
+  useEffect(() => {
+    let isMounted = true;
     (async () => {
       try {
         const data = await getDiaryEntries();
-        setEntries(data);
+        if (isMounted) {
+          setEntries(Array.isArray(data) ? data : []);
+          setErrorMessage("");
+        }
       } catch (err) {
+        if (err?.isSessionExpired) return;
         console.error("Failed to load diary entries", err);
-        alert(
-          "Could not load diary entries. Please make sure you're logged in.",
-        );
+        if (isMounted) {
+          setErrorMessage(
+            err?.message || "Could not load your diary entries. Please try again.",
+          );
+        }
       }
     })();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const toggleTheme = () => {
@@ -299,28 +319,28 @@ const DiaryApp = () => {
   };
 
   const handleSaveEntry = async ({ title, content }) => {
+    setErrorMessage("");
     try {
-      const token = localStorage.getItem("token");
       const data = await createDiaryEntry({ title, content });
-      setEntries([data.diaryEntry, ...entries]);
+      if (data?.diaryEntry) {
+        setEntries((prev) => [data.diaryEntry, ...prev]);
+      }
       setSelectedEntry(null);
       if (isMobileView) {
         setIsSidebarVisible(false);
       }
-      const auraRes = await fetch(
-        `${import.meta.env.VITE_REACT_APP_BACKEND_BASEURL}/api/aura/update`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-      const auraData = await auraRes.json();
-      console.log("Updated aura/personality:", auraData.personality);
+      const auraData = await updateAura();
+      if (auraData?.personality) {
+        console.log("Updated aura/personality:", auraData.personality);
+      }
+      return true;
     } catch (err) {
+      if (err?.isSessionExpired) return false;
       console.error("Failed to create entry or update aura", err);
-      alert("Something went wrong. Please try again.");
+      setErrorMessage(
+        err?.message || "Something went wrong while saving. Please try again.",
+      );
+      return false;
     }
   };
 
@@ -371,6 +391,19 @@ const DiaryApp = () => {
           <div
             className={`diary-main-content ${!isSidebarVisible ? "visible" : "hidden"}`}
           >
+            {errorMessage && (
+              <div className="diary-inline-error" role="alert">
+                <span>{errorMessage}</span>
+                <button
+                  type="button"
+                  className="diary-inline-error-dismiss"
+                  onClick={() => setErrorMessage("")}
+                  aria-label="Dismiss error"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            )}
             <DiaryForm
               onSave={handleSaveEntry}
               selectedEntry={selectedEntry}
@@ -390,6 +423,19 @@ const DiaryApp = () => {
           </div>
 
           <div className="diary-main-content">
+            {errorMessage && (
+              <div className="diary-inline-error" role="alert">
+                <span>{errorMessage}</span>
+                <button
+                  type="button"
+                  className="diary-inline-error-dismiss"
+                  onClick={() => setErrorMessage("")}
+                  aria-label="Dismiss error"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            )}
             <DiaryForm
               onSave={handleSaveEntry}
               selectedEntry={selectedEntry}

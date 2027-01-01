@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { apiRequest } from "../../api/client";
 import "./styles.css";
 
 const ResetPassword = () => {
@@ -35,26 +36,18 @@ const ResetPassword = () => {
 
     setIsSubmitting(true);
     try {
-      const res = await fetch(
-        `${import.meta.env.VITE_REACT_APP_BACKEND_BASEURL}/api/users/reset-password`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token, password }),
-        },
-      );
-      const data = await res.json();
-      if (!res.ok) {
-        setMessage(data.message || data.error || "Could not reset password.");
-        setMessageType("error");
-        return;
-      }
-      setMessage(data.message || "Password updated. You can sign in now.");
+      const data = await apiRequest("/api/users/reset-password", {
+        method: "POST",
+        auth: false,
+        body: { token, password },
+        fallbackErrorMessage: "Could not reset password.",
+      });
+      setMessage(data?.message || "Password updated. You can sign in now.");
       setMessageType("success");
       setTimeout(() => navigate("/auth"), 1200);
     } catch (err) {
       console.error("Reset password error:", err);
-      setMessage("An error occurred. Please try again.");
+      setMessage(err.message || "An error occurred. Please try again.");
       setMessageType("error");
     } finally {
       setIsSubmitting(false);

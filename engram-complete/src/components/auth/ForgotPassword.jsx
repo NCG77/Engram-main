@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { apiRequest } from "../../api/client";
 import "./styles.css";
 
 const ForgotPassword = () => {
@@ -24,28 +25,22 @@ const ForgotPassword = () => {
 
     setIsSubmitting(true);
     try {
-      const res = await fetch(
-        `${import.meta.env.VITE_REACT_APP_BACKEND_BASEURL}/api/users/forgot-password`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email }),
-        },
+      const data = await apiRequest("/api/users/forgot-password", {
+        method: "POST",
+        auth: false,
+        body: { email },
+        fallbackErrorMessage: "Could not send reset link.",
+      });
+      setMessage(
+        data?.message || "If an account exists, you can reset the password.",
       );
-      const data = await res.json();
-      if (!res.ok) {
-        setMessage(data.message || data.error || "Could not send reset link.");
-        setMessageType("error");
-        return;
-      }
-      setMessage(data.message || "If an account exists, you can reset the password.");
       setMessageType("success");
-      if (data.resetUrl) {
+      if (data?.resetUrl) {
         setResetUrl(data.resetUrl);
       }
     } catch (err) {
       console.error("Forgot password error:", err);
-      setMessage("An error occurred. Please try again.");
+      setMessage(err.message || "An error occurred. Please try again.");
       setMessageType("error");
     } finally {
       setIsSubmitting(false);

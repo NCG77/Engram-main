@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { apiRequest } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
 import "./ChatInterface.css";
 
 const QUALITY_METRICS = [
@@ -119,61 +121,20 @@ const ChatInterface = () => {
 
   const messagesEndRef = useRef(null);
   const navigate = useNavigate();
-
-  // Safe environment variable access
-  const getBaseUrl = () => {
-    let url;
-    try {
-      if (typeof import.meta !== "undefined" && import.meta.env) {
-        url = import.meta.env.VITE_REACT_APP_BACKEND_BASEURL;
-      }
-    } catch (e) {}
-    return url || "http://localhost:5000";
-  };
-  const baseUrl = getBaseUrl();
+  const { isAuthenticated } = useAuth();
 
   // 1. FETCH PERSONALITY
   useEffect(() => {
+    if (!isAuthenticated) return;
+    let isMounted = true;
+
     const fetchUserPersonality = async () => {
-      const token = localStorage.getItem("token");
-
-      if (!token) {
-        console.warn("No token found. Redirecting to auth...");
-        setError("You are not logged in. Redirecting...");
-        setTimeout(() => navigate("/auth"), 1500);
-        return;
-      }
-
       try {
-        const response = await fetch(`${baseUrl}/api/aura`, {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
+        const data = await apiRequest("/api/aura", {
+          fallbackErrorMessage: "Could not load your digital twin right now.",
         });
 
-        const contentType = response.headers.get("content-type");
-        if (contentType && contentType.indexOf("application/json") === -1) {
-          throw new Error("Server returned HTML. Check backend connection.");
-        }
-
-        if (!response.ok) {
-          if (response.status === 404) {
-            setError(
-              "Personality is syncing. This usually takes a moment after your first diary entry.",
-            );
-          } else if (response.status === 401) {
-            setError("Session expired. Please login again.");
-            localStorage.removeItem("token");
-            setTimeout(() => navigate("/auth"), 1500);
-          } else {
-            throw new Error("Failed to fetch personality");
-          }
-          return;
-        }
-
-        const data = await response.json();
+        if (!isMounted) return;
         if (data && data.personality) {
           setPersonality(data.personality);
           setError(null);
@@ -181,56 +142,70 @@ const ChatInterface = () => {
           setError("Personality data is empty.");
         }
       } catch (err) {
+        if (err?.isSessionExpired || !isMounted) return;
         console.error("Error loading personality:", err);
-        setError("Could not load your digital twin. Server might be down.");
+        if (err?.status === 404) {
+          setError(
+            "Personality is syncing. This usually takes a moment after your first diary entry.",
+          );
+        } else {
+          setError(
+            err?.message || "Could not load your digital twin. Please try again.",
+          );
+        }
       }
     };
 
     fetchUserPersonality();
-  }, [baseUrl, navigate]);
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated]);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
+    let isMounted = true;
+
     const fetchAccuracy = async () => {
-      const token = localStorage.getItem("token");
-      if (!token) return;
       try {
-        const response = await fetch(`${baseUrl}/api/accuracy`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!response.ok) return;
-        const data = await response.json();
-        if (data && typeof data.overallScore === "number") {
+        const data = await apiRequest("/api/accuracy");
+        if (isMounted && data && typeof data.overallScore === "number") {
           setAccuracy(data);
         }
       } catch (err) {
+        if (err?.isSessionExpired) return;
         console.error("Failed to load accuracy:", err);
       }
     };
 
     fetchAccuracy();
-  }, [baseUrl]);
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated]);
 
   // 2. FETCH CHAT HISTORY FROM MONGODB
   useEffect(() => {
-    const fetchHistory = async () => {
-      const token = localStorage.getItem("token");
-      if (!token) return;
+    if (!isAuthenticated) return;
+    let isMounted = true;
 
+    const fetchHistory = async () => {
       try {
-        const response = await fetch(`${baseUrl}/api/sessions`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const data = await response.json();
-        if (response.ok) {
-          setChatHistory(data.sessions || []);
+        const data = await apiRequest("/api/sessions");
+        if (isMounted) {
+          setChatHistory(data?.sessions || []);
         }
       } catch (err) {
+        if (err?.isSessionExpired) return;
         console.error("Failed to load chat history:", err);
       }
     };
 
     fetchHistory();
-  }, [baseUrl]);
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated]);
 
   // Auto-scroll & Theme
   useEffect(() => {
@@ -262,35 +237,24 @@ const ChatInterface = () => {
     setTimeout(() => scrollToBottom(), 100);
 
     try {
-      const token = localStorage.getItem("token");
-
       // Get AI Response
-      const chatResponse = await fetch(`${baseUrl}/api/chat/send`, {
+      const chatData = await apiRequest("/api/chat/send", {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+        body: {
           userMessage: userText,
           history: messages.map((m) => ({ role: m.role, content: m.content })),
           sessionId: activeSessionId,
-        }),
+        },
+        fallbackErrorMessage: "Could not get a response right now. Please try again.",
       });
 
-      if (!chatResponse.ok) {
-        const errorData = await chatResponse.json();
-        throw new Error(errorData.error || "Failed to get AI response");
-      }
-
-      const chatData = await chatResponse.json();
-      if (chatData.accuracy && typeof chatData.accuracy.overallScore === "number") {
+      if (chatData?.accuracy && typeof chatData.accuracy.overallScore === "number") {
         setAccuracy(chatData.accuracy);
       }
       const botMessage = {
         role: "assistant",
-        content: chatData.assistantMessage,
-        turnScores: chatData.turnScores || null,
+        content: chatData?.assistantMessage,
+        turnScores: chatData?.turnScores || null,
       };
       const updatedMessages = [...messages, userMessage, botMessage];
       setMessages(updatedMessages);
@@ -302,43 +266,33 @@ const ChatInterface = () => {
         // POST: Brand new session
         const title =
           userText.substring(0, 22) + (userText.length > 22 ? "..." : "");
-        const dbResponse = await fetch(`${baseUrl}/api/sessions`, {
+        const savedSession = await apiRequest("/api/sessions", {
           method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
+          body: {
             title,
             messages: updatedMessages,
             tokens: currentTokens,
-          }),
+          },
         });
 
-        if (dbResponse.ok) {
-          const savedSession = await dbResponse.json();
+        if (savedSession?._id) {
           setActiveSessionId(savedSession._id);
           setChatHistory((prev) => [savedSession, ...prev]);
         }
       } else {
         // PUT: Update existing session
-        const dbResponse = await fetch(
-          `${baseUrl}/api/sessions/${activeSessionId}`,
+        const updatedSession = await apiRequest(
+          `/api/sessions/${activeSessionId}`,
           {
             method: "PUT",
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
+            body: {
               messages: updatedMessages,
               tokens: currentTokens,
-            }),
+            },
           },
         );
 
-        if (dbResponse.ok) {
-          const updatedSession = await dbResponse.json();
+        if (updatedSession?._id) {
           setChatHistory((prev) =>
             prev.map((session) =>
               session._id === activeSessionId ? updatedSession : session,
@@ -346,13 +300,16 @@ const ChatInterface = () => {
           );
         }
       }
-    } catch (error) {
-      console.error("Error during chat or DB save:", error);
+    } catch (err) {
+      if (err?.isSessionExpired) return;
+      console.error("Error during chat or DB save:", err);
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
-          content: `I'm sorry, I'm having trouble connecting to my thoughts right now. (${error.message})`,
+          content:
+            err?.message ||
+            "I'm sorry, I'm having trouble connecting right now. Please try again.",
         },
       ]);
     } finally {
@@ -381,31 +338,25 @@ const ChatInterface = () => {
   const toggleTheme = () => setIsDarkMode(!isDarkMode);
 
   const rateLikeness = async (overallLikeness, index) => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
+    if (!isAuthenticated) return;
     setMessages((prev) =>
       prev.map((message, i) =>
         i === index ? { ...message, ratedLikeness: overallLikeness } : message,
       ),
     );
     try {
-      const response = await fetch(`${baseUrl}/api/reviews`, {
+      const data = await apiRequest("/api/reviews", {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+        body: {
           overallLikeness,
           sessionId: activeSessionId,
-        }),
+        },
       });
-      if (!response.ok) return;
-      const data = await response.json();
-      if (data.accuracy && typeof data.accuracy.overallScore === "number") {
+      if (data?.accuracy && typeof data.accuracy.overallScore === "number") {
         setAccuracy(data.accuracy);
       }
     } catch (err) {
+      if (err?.isSessionExpired) return;
       console.error("Failed to save likeness rating:", err);
     }
   };
@@ -443,12 +394,11 @@ const ChatInterface = () => {
     }
 
     try {
-      const token = localStorage.getItem("token");
-      await fetch(`${baseUrl}/api/sessions/${sessionId}`, {
+      await apiRequest(`/api/sessions/${sessionId}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
       });
     } catch (err) {
+      if (err?.isSessionExpired) return;
       console.error("Failed to delete session from DB:", err);
     }
   };
