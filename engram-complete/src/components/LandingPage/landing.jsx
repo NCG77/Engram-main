@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import "./LandingPage.css";
 import heroHands from "./assets/Logo.jpg";
 import diary from "./assets/Diary.jpg";
@@ -10,16 +10,20 @@ import OCEAN from "./assets/OCEAN.jpg";
  * Public landing page for Engram.
  *
  * Resets any leaked theme classes or body styles on mount, renders the sticky
- * navigation header, hero section with the full-bleed `hero-hands-stage`
- * illustration, three-step OCEAN process overview, interactive FAQ accordion,
- * and footer links to `/auth`, `/new_page`, `/privacy-policy`, and `/terms-of-service`.
+ * navigation header with a responsive mobile drawer, hero section with the
+ * full-bleed `hero-hands-stage` illustration, three-step OCEAN process overview,
+ * interactive FAQ accordion, and footer links to `/auth`, `/workspace`,
+ * `/privacy-policy`, and `/terms-of-service`.
  *
  * @returns {JSX.Element} The rendered landing page.
  */
 export default function LandingPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [activeQuestion, setActiveQuestion] = useState(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const isSignedIn = Boolean(localStorage.getItem("token"));
   const sectionOneRef = useRef(null);
   const sectionTwoRef = useRef(null);
   const sectionThreeRef = useRef(null);
@@ -40,6 +44,31 @@ export default function LandingPage() {
     setIsLoaded(true);
   }, []);
 
+  useEffect(() => {
+    if (location.hash === "#faq") {
+      const timer = setTimeout(() => {
+        faqSectionRef.current?.scrollIntoView({ behavior: "smooth" });
+      }, 60);
+      return () => clearTimeout(timer);
+    }
+  }, [location.hash]);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setIsMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isMobileMenuOpen]);
+
+  const scrollToSection = (ref) => {
+    setIsMobileMenuOpen(false);
+    ref.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
   const toggleQuestion = (index) => {
     setActiveQuestion(activeQuestion === index ? null : index);
   };
@@ -51,19 +80,19 @@ export default function LandingPage() {
         "Your reflections are processed through our proprietary AI engine, which extracts behavioral insights and personality markers. This data is then analyzed using the OCEAN framework to construct your comprehensive digital profile.",
     },
     {
-      question: "How will I access and interact with my digital companion?",
+      question: "How will I access and interact with my AI Companion?",
       answer:
-        "Your personalized AI companion is delivered through a dedicated interface where you can engage in natural conversations, test its understanding of your perspective, and validate its authenticity against your expectations.",
+        "Your personalized AI Companion is delivered through a dedicated interface where you can engage in natural conversations, test its understanding of your perspective, and validate its authenticity against your expectations.",
     },
     {
-      question: "Can I enhance my digital companion over time?",
+      question: "Can I enhance my AI Companion over time?",
       answer:
-        "Absolutely. Continuous interaction and regular diary reflections expand your companion's memory, refine its contextual understanding, and elevate its behavioral fidelity based on your evolving thoughts.",
+        "Absolutely. Continuous interaction and regular diary reflections expand your AI Companion's memory, refine its contextual understanding, and elevate its behavioral fidelity based on your evolving thoughts.",
     },
     {
       question: "Do I retain complete ownership of my digital identity?",
       answer:
-        "Yes. You maintain full ownership and intellectual property rights over your personal reflections and digital companion. Engram serves strictly as the secure custodian of your data, guaranteeing your privacy remains uncompromised.",
+        "Yes. You maintain full ownership and intellectual property rights over your personal reflections and AI Companion. Engram serves strictly as the secure custodian of your data, guaranteeing your privacy remains uncompromised.",
     },
     {
       question: "What payment and subscription options are available?",
@@ -89,7 +118,7 @@ export default function LandingPage() {
           className="logo"
           onClick={() => {
             if (localStorage.getItem("token")) {
-              navigate("/new_page");
+              navigate("/workspace");
             } else {
               window.scrollTo({ top: 0, behavior: "smooth" });
             }
@@ -100,49 +129,126 @@ export default function LandingPage() {
         >
           Engram
         </div>
-        <nav className="navigation">
+        <nav className="navigation" aria-label="Primary Navigation">
           <div
             className="nav-item"
-            onClick={() =>
-              sectionOneRef.current?.scrollIntoView({ behavior: "smooth" })
-            }
+            onClick={() => scrollToSection(sectionOneRef)}
           >
             Process
           </div>
           <div
             className="nav-item"
-            onClick={() =>
-              sectionTwoRef.current?.scrollIntoView({ behavior: "smooth" })
-            }
+            onClick={() => scrollToSection(sectionTwoRef)}
           >
             Analysis
           </div>
           <div
             className="nav-item"
-            onClick={() =>
-              faqSectionRef.current?.scrollIntoView({ behavior: "smooth" })
-            }
+            onClick={() => scrollToSection(faqSectionRef)}
           >
             FAQ
           </div>
-          <div
-            className="nav-item nav-signin"
-            onClick={() => navigate("/auth")}
-          >
-            Sign In
-          </div>
+          {isSignedIn ? (
+            <button
+              className="nav-cta-btn"
+              onClick={() => navigate("/workspace")}
+            >
+              Workspace
+            </button>
+          ) : (
+            <>
+              <div
+                className="nav-item nav-signin"
+                onClick={() => navigate("/auth")}
+              >
+                Sign In
+              </div>
+              <button
+                className="nav-cta-btn"
+                onClick={() => navigate("/auth")}
+              >
+                Get Started
+              </button>
+            </>
+          )}
           <button
-            className="nav-cta-btn"
-            onClick={() => navigate("/auth")}
+            type="button"
+            className="mobile-menu-toggle"
+            aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="landing-mobile-drawer"
+            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
           >
-            Get Started
+            {isMobileMenuOpen ? (
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            ) : (
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            )}
           </button>
         </nav>
+
+        {isMobileMenuOpen && (
+          <div
+            id="landing-mobile-drawer"
+            className="mobile-nav-drawer"
+            role="navigation"
+            aria-label="Mobile Navigation"
+          >
+            <button
+              type="button"
+              className="mobile-drawer-link"
+              onClick={() => scrollToSection(sectionOneRef)}
+            >
+              Process
+            </button>
+            <button
+              type="button"
+              className="mobile-drawer-link"
+              onClick={() => scrollToSection(sectionTwoRef)}
+            >
+              Analysis
+            </button>
+            <button
+              type="button"
+              className="mobile-drawer-link"
+              onClick={() => scrollToSection(faqSectionRef)}
+            >
+              FAQ
+            </button>
+          </div>
+        )}
       </header>
 
       <main className="main-content">
         <p className="hero-text-top">
-          Create a personalized AI companion that authentically captures your
+          Create a personalized AI Companion that authentically captures your
           unique identity, cognitive architecture, and intellectual essence.
         </p>
         <h1 className="headline">Engram</h1>
@@ -235,7 +341,7 @@ export default function LandingPage() {
             Validate & Optimize Your Digital Identity
           </h2>
           <p className="concept-description">
-            Interact with your AI companion and refine its behavioral patterns.
+            Interact with your AI Companion and refine its behavioral patterns.
             Our iterative validation process ensures your digital representation
             captures the nuances of your personality with exceptional accuracy,
             delivering an authentic reflection you can deploy with confidence.
@@ -247,18 +353,18 @@ export default function LandingPage() {
         <div className="final-cta-badge">Digital Continuum</div>
         <h2 className="final-cta-title">Preserve Your Consciousness Online</h2>
         <p className="final-cta-description">
-          Start journaling today and watch your authentic AI companion come to life.
+          Start journaling today and watch your authentic AI Companion come to life.
           Complete data privacy and full intellectual property ownership guaranteed.
         </p>
         <button
           className="cta-button cta-primary cta-large"
-          onClick={() => navigate("/auth")}
+          onClick={() => navigate(isSignedIn ? "/workspace" : "/auth")}
         >
-          Free – Start Now
+          {isSignedIn ? "Open Workspace" : "Free – Start Now"}
         </button>
       </section>
 
-      <section className="faq-section" ref={faqSectionRef}>
+      <section className="faq-section" id="faq" ref={faqSectionRef}>
         <h2 className="faq-title">Frequently Asked Questions</h2>
         <div className="faq-container">
           {faqItems.map((item, index) => (
@@ -290,7 +396,7 @@ export default function LandingPage() {
               className="footer-brand"
               onClick={() => {
                 if (localStorage.getItem("token")) {
-                  navigate("/new_page");
+                  navigate("/workspace");
                 } else {
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }

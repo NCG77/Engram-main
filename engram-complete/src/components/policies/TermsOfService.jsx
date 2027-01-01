@@ -15,7 +15,7 @@ const TermsOfService = () => {
 
   const handleBack = () => {
     if (localStorage.getItem('token')) {
-      navigate('/new_page');
+      navigate('/workspace');
     } else {
       navigate('/');
     }
@@ -74,7 +74,7 @@ const TermsOfService = () => {
             </div>
             <div className="policy-card-body">
               <p>
-                By creating an account, chronicling entries, or conversing with your digital replica on <strong>Engram</strong>, you formally agree to be legally bound by these Terms of Service. If you disagree with any segment of these provisions, you must immediately discontinue use of the platform.
+                By creating an account, chronicling entries, or conversing with your AI Companion on <strong>Engram</strong>, you formally agree to be legally bound by these Terms of Service. If you disagree with any segment of these provisions, you must immediately discontinue use of the platform.
               </p>
               <div className="policy-highlight-box">
                 <p>
@@ -91,7 +91,7 @@ const TermsOfService = () => {
             </div>
             <div className="policy-card-body">
               <p>
-                Engram is an artificial intelligence platform developed to synthesize a personal digital companion derived from your reflections, journaling, and conversation history using scientific cognitive frameworks (including the OCEAN psychological model).
+                Engram is an artificial intelligence platform developed to synthesize a personal AI Companion derived from your reflections, journaling, and conversation history using scientific cognitive frameworks (including the OCEAN psychological model).
               </p>
               <p>
                 The platform includes journaling modules, interactive companion chats, personality profile analytics, and cloud synchronization tools designed to capture your intellectual and philosophical perspective.

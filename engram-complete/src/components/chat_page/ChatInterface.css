@@ -39,8 +39,10 @@
 /* Layout Structure */
 .app-container {
   display: flex;
-  height: 100vh;
-  width: 100vw;
+  flex: 1;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
   background-color: var(--bg-main);
   color: var(--text-primary);
   font-family:
@@ -62,11 +64,12 @@
 }
 
 .sidebar-header {
-  height: 60px;
+  height: 48px;
   padding: 0 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .sidebar-header h2 {
@@ -391,7 +394,8 @@
 
 /* Top Bar */
 .top-bar {
-  height: 60px;
+  height: 48px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;

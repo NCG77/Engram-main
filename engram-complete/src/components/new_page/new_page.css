@@ -25,7 +25,8 @@
 }
 
 .new-page-container {
-  min-height: 100vh;
+  flex: 1;
+  min-height: 100%;
   width: 100%;
   margin: 0;
   display: flex;
@@ -42,6 +43,52 @@
   color: var(--np-text-primary);
   padding: 0;
   overflow-x: hidden;
+}
+
+.new-page-container.light-mode {
+  --np-bg: #fafafa;
+  --np-surface: #ffffff;
+  --np-surface-hover: #f4f4f5;
+  --np-border: rgba(0, 0, 0, 0.1);
+  --np-border-hover: rgba(0, 0, 0, 0.35);
+  --np-text-primary: #111111;
+  --np-text-secondary: #52525b;
+  --np-text-muted: #71717a;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(0, 0, 0, 0.03) 0%, transparent 60%),
+    linear-gradient(rgba(0, 0, 0, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.025) 1px, transparent 1px);
+}
+
+.new-page-container.light-mode .hero-title,
+.new-page-container.light-mode .card-title,
+.new-page-container.light-mode .card-action-text,
+.new-page-container.light-mode .card-svg {
+  color: #111111;
+}
+
+.new-page-container.light-mode .workspace-card {
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.08);
+}
+
+.new-page-container.light-mode .workspace-card:hover {
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.14);
+}
+
+.new-page-container.light-mode .card-badge,
+.new-page-container.light-mode .card-icon-container {
+  background-color: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.09);
+  color: #52525b;
+}
+
+.new-page-container.light-mode .card-footer {
+  border-top-color: rgba(0, 0, 0, 0.08);
+}
+
+.new-page-container.light-mode .workspace-card:hover .card-action-text,
+.new-page-container.light-mode .workspace-card:hover .card-arrow {
+  color: #000000;
 }
 
 /* Glassmorphic Monochrome Navigation */

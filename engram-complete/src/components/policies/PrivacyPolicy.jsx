@@ -15,7 +15,7 @@ const PrivacyPolicy = () => {
 
   const handleBack = () => {
     if (localStorage.getItem('token')) {
-      navigate('/new_page');
+      navigate('/workspace');
     } else {
       navigate('/');
     }
@@ -58,7 +58,7 @@ const PrivacyPolicy = () => {
           <span className="policy-badge">Legal & Security</span>
           <h1 className="policy-title">Privacy Policy</h1>
           <p className="policy-subtitle">
-            Transparency regarding how Engram captures, processes, and safeguards your thoughts, personal documentation, and digital companion architecture.
+            Transparency regarding how Engram captures, processes, and safeguards your thoughts, personal documentation, and AI Companion architecture.
           </p>
           <div className="policy-meta">
             <span>Last Updated: November 2026</span>
@@ -78,7 +78,7 @@ const PrivacyPolicy = () => {
               </p>
               <div className="policy-highlight-box">
                 <p>
-                  <strong>Core Commitment:</strong> Engram does not sell, rent, license, or monetize your journals or persona data to third-party data brokers, marketers, or advertisers. Your entries exist exclusively to build and refine your personal digital companion.
+                  <strong>Core Commitment:</strong> Engram does not sell, rent, license, or monetize your journals or persona data to third-party data brokers, marketers, or advertisers. Your entries exist exclusively to build and refine your personal AI Companion.
                 </p>
               </div>
             </div>
@@ -91,7 +91,7 @@ const PrivacyPolicy = () => {
             </div>
             <div className="policy-card-body">
               <p>
-                To construct a true-to-life digital replica that mirrors your perspective and cognitive nuances, Engram collects the following categories of information:
+                To construct a true-to-life AI Companion that mirrors your perspective and cognitive nuances, Engram collects the following categories of information:
               </p>
               <ul className="policy-list">
                 <li>

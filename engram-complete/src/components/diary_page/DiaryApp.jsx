@@ -1,39 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import { getDiaryEntries, createDiaryEntry } from "../../api/index";
-
-const Moon = ({ size = 18 }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
-  </svg>
-);
-
-const Sun = ({ size = 18 }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <circle cx="12" cy="12" r="4" />
-    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-  </svg>
-);
 
 const ArrowLeft = ({ size = 18 }) => (
   <svg
@@ -87,18 +54,6 @@ const X = ({ size = 18 }) => (
   </svg>
 );
 import "./DiaryApp.css";
-
-const ThemeToggle = ({ isDarkMode, toggleTheme }) => {
-  return (
-    <button
-      onClick={toggleTheme}
-      className="theme-toggle"
-      aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
-    >
-      {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
-    </button>
-  );
-};
 
 const MobileSidebarToggle = ({ isSidebarVisible, toggleSidebar }) => {
   return (
@@ -236,10 +191,10 @@ const DiarySidebar = ({ entries, onSelectEntry, isDarkMode }) => {
 };
 
 const DiaryApp = () => {
-  const navigate = useNavigate();
+  const outletContext = useOutletContext() || {};
+  const isDarkMode = outletContext.isDarkMode ?? true;
   const [entries, setEntries] = useState([]);
   const [selectedEntry, setSelectedEntry] = useState(null);
-  const [isDarkMode, setIsDarkMode] = useState(true);
   const [isSidebarVisible, setIsSidebarVisible] = useState(false);
   const [isMobileView, setIsMobileView] = useState(false);
 
@@ -258,41 +213,22 @@ const DiaryApp = () => {
   }, []);
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem("diary-theme");
-    if (savedTheme === "light") {
-      setIsDarkMode(false);
-    } else {
-      setIsDarkMode(true);
-    }
-
-    return () => {
-      document.body.classList.remove("dark-mode", "light-mode");
-      document.body.removeAttribute("data-theme");
-      document.body.style.backgroundColor = "";
-      document.body.style.color = "";
-    };
-
+    let isMounted = true;
     (async () => {
       try {
         const data = await getDiaryEntries();
-        setEntries(data);
+        if (isMounted && Array.isArray(data)) {
+          setEntries(data);
+        }
       } catch (err) {
         console.error("Failed to load diary entries", err);
-        alert(
-          "Could not load diary entries. Please make sure you're logged in.",
-        );
       }
     })();
-  }, []);
 
-  const toggleTheme = () => {
-    setIsDarkMode(!isDarkMode);
-    if (isDarkMode) {
-      localStorage.setItem("diary-theme", "light");
-    } else {
-      localStorage.setItem("diary-theme", "dark");
-    }
-  };
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const toggleSidebar = () => {
     setIsSidebarVisible(!isSidebarVisible);
@@ -339,16 +275,6 @@ const DiaryApp = () => {
     <div
       className={`diary-app-container ${isDarkMode ? "dark-mode" : "light-mode"} ${isMobileView ? "mobile-view" : ""}`}
     >
-      <button
-        className="page-back-button"
-        onClick={() => navigate("/new_page")}
-        title="Back to Workspace"
-        aria-label="Back to Workspace"
-      >
-        <ArrowLeft size={16} /> <span className="back-btn-text">Workspace</span>
-      </button>
-      <ThemeToggle isDarkMode={isDarkMode} toggleTheme={toggleTheme} />
-
       {isMobileView && (
         <MobileSidebarToggle
           isSidebarVisible={isSidebarVisible}

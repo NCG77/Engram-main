@@ -5,6 +5,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 const Auth = lazy(() => import("./components/auth/Auth"));
 const ForgotPassword = lazy(() => import("./components/auth/ForgotPassword"));
 const ResetPassword = lazy(() => import("./components/auth/ResetPassword"));
+const AuthenticatedShell = lazy(() => import("./components/layout/AuthenticatedShell"));
 const NewPage = lazy(() => import("./components/new_page/new_page"));
 const ChatInterface = lazy(() => import("./components/chat_page/ChatInterface"));
 const DiaryApp = lazy(() => import("./components/diary_page/DiaryApp"));
@@ -23,16 +24,16 @@ const isAuthenticated = () => {
   return Boolean(localStorage.getItem("token"));
 };
 
-// Route for authenticated users only (/new_page, /chat, /diary)
+// Route for authenticated users only (/workspace, /chat, /diary)
 // If logged out: disabled -> redirects to "/" (landing page)
 const ProtectedRoute = ({ children }) => {
   return isAuthenticated() ? children : <Navigate to="/" replace />;
 };
 
-// Route for guests / logged-out users only ("/", "/auth")
-// If logged in: disabled -> redirects to "/new_page"
+// Route for guests / logged-out users only ("/auth", "/forgot-password")
+// If logged in: disabled -> redirects to "/workspace"
 const GuestOnlyRoute = ({ children }) => {
-  return isAuthenticated() ? <Navigate to="/new_page" replace /> : children;
+  return isAuthenticated() ? <Navigate to="/workspace" replace /> : children;
 };
 
 const App = () => {
@@ -40,15 +41,8 @@ const App = () => {
     <div className="main-app-container">
       <Suspense fallback={<PageLoader />}>
         <Routes>
-          {/* Landing page: disabled if logged in -> goes to /new_page */}
-          <Route
-            path="/"
-            element={
-              <GuestOnlyRoute>
-                <LandingPage />
-              </GuestOnlyRoute>
-            }
-          />
+          {/* Landing page & FAQ: accessible to both guests and signed-in users */}
+          <Route path="/" element={<LandingPage />} />
           <Route
             path="/auth"
             element={
@@ -67,40 +61,30 @@ const App = () => {
           />
           <Route path="/reset-password" element={<ResetPassword />} />
 
-          {/* Workspace & apps: disabled if logged out -> goes to / */}
+          {/* Silent redirect for legacy /new_page bookmarks */}
+          <Route path="/new_page" element={<Navigate to="/workspace" replace />} />
+
+          {/* Authenticated workspace & apps wrapped in shared persistent shell */}
           <Route
-            path="/new_page"
             element={
               <ProtectedRoute>
-                <NewPage />
+                <AuthenticatedShell />
               </ProtectedRoute>
             }
-          />
-          <Route
-            path="/chat"
-            element={
-              <ProtectedRoute>
-                <ChatInterface />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/diary"
-            element={
-              <ProtectedRoute>
-                <DiaryApp />
-              </ProtectedRoute>
-            }
-          />
+          >
+            <Route path="/workspace" element={<NewPage />} />
+            <Route path="/chat" element={<ChatInterface />} />
+            <Route path="/diary" element={<DiaryApp />} />
+          </Route>
 
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms-of-service" element={<TermsOfService />} />
 
-          {/* Catch-all: take user to /new_page if logged in, or / if logged out */}
+          {/* Catch-all: take user to /workspace if logged in, or / if logged out */}
           <Route
             path="*"
             element={
-              <Navigate to={isAuthenticated() ? "/new_page" : "/"} replace />
+              <Navigate to={isAuthenticated() ? "/workspace" : "/"} replace />
             }
           />
         </Routes>

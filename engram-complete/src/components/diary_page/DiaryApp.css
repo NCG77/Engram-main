@@ -33,11 +33,12 @@
 
 .diary-app-container {
   display: flex;
-  height: 100vh;
-  width: 100vw;
-  position: fixed;
-  top: 0;
-  left: 0;
+  flex: 1;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
   transition: background-color var(--transition-speed) ease;
 }
 
@@ -105,8 +106,8 @@
 
 .mobile-sidebar-toggle {
   position: absolute;
-  top: 20px;
-  left: 20px;
+  top: 12px;
+  left: 12px;
   background: transparent;
   border: none;
   width: 40px;
@@ -267,11 +268,12 @@
 
 .diary-form {
   max-width: 800px;
-  height: calc(100vh - 40px);
+  height: 100%;
+  min-height: 0;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   position: relative;
   padding: 20px;
 }
@@ -282,7 +284,7 @@
   border-radius: 8px;
   width: 100%;
   transition: all 0.3s ease;
-  margin-bottom: 20px;
+  margin-bottom: 4px;
   border: 1px solid;
   font-family: "Roboto Mono", monospace;
 }
@@ -305,10 +307,11 @@
   border-radius: 8px;
   width: 100%;
   flex: 1;
+  min-height: 200px;
   resize: none;
   transition: all 0.3s ease;
   font-family: "Roboto Mono", monospace;
-  margin-bottom: 70px;
+  margin-bottom: 0;
   border: 1px solid;
   line-height: 1.6;
 }
@@ -351,8 +354,8 @@
   font-weight: 500;
   cursor: pointer;
   transition: all 0.3s ease;
-  position: relative;
-  bottom: 20px;
+  align-self: flex-end;
+  flex-shrink: 0;
 }
 
 .dark-mode .submit-button {
@@ -533,15 +536,15 @@
   }
 
   .mobile-view .diary-sidebar {
-    padding-top: 70px;
+    padding-top: 60px;
   }
 
   .mobile-view .diary-main-content {
-    padding-top: 70px;
+    padding-top: 60px;
   }
 
   .mobile-view .diary-form {
-    height: calc(100vh - 80px);
+    height: 100%;
     padding: 15px;
     padding-top: 0;
   }
@@ -556,8 +559,6 @@
   }
 
   .mobile-view .submit-button {
-    bottom: 10px;
-    right: 10px;
     padding: 10px 20px;
     font-size: 0.9rem;
   }
@@ -566,12 +567,12 @@
 @media (max-width: 480px) {
   .mobile-view .diary-sidebar {
     padding: 15px;
-    padding-top: 70px;
+    padding-top: 60px;
   }
 
   .mobile-view .diary-main-content {
     padding: 10px;
-    padding-top: 70px;
+    padding-top: 60px;
   }
 
   .mobile-view .journal-entry {
@@ -590,59 +591,5 @@
 
   .mobile-view .entry-content {
     font-size: 0.9rem;
-  }
-}
-.page-back-button {
-  position: absolute;
-  top: 18px;
-  left: 315px;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  height: 38px;
-  padding: 0 14px;
-  border-radius: 9999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  cursor: pointer;
-  z-index: 15;
-  transition: all 0.2s ease;
-  font-size: 0.85rem;
-  font-weight: 500;
-  font-family: inherit;
-}
-
-.dark-mode .page-back-button {
-  color: var(--dark-text);
-  border-color: rgba(255, 255, 255, 0.15);
-  background-color: rgba(255, 255, 255, 0.04);
-}
-
-.dark-mode .page-back-button:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.35);
-}
-
-.light-mode .page-back-button {
-  color: var(--light-text);
-  border-color: rgba(0, 0, 0, 0.15);
-  background-color: rgba(0, 0, 0, 0.03);
-}
-
-.light-mode .page-back-button:hover {
-  background-color: rgba(0, 0, 0, 0.08);
-  border-color: rgba(0, 0, 0, 0.35);
-}
-
-@media (max-width: 768px) {
-  .page-back-button {
-    left: 70px;
-    top: 20px;
-    height: 40px;
-    padding: 0 10px;
-  }
-  .page-back-button .back-btn-text {
-    display: none;
   }
 }
