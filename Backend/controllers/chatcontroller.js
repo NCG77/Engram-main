@@ -91,6 +91,20 @@ HOW YOU THINK AND TALK:
 `.trim();
 }
 
+function sanitizeRetrievedMemories(memories) {
+  if (!Array.isArray(memories)) return [];
+  return memories.map((memory) => ({
+    id: String(memory.id || ""),
+    title: String(memory.title || "Untitled"),
+    date: memory.date || null,
+    text: String(memory.text || ""),
+    score:
+      typeof memory.score === "number" && !Number.isNaN(memory.score)
+        ? Number(memory.score.toFixed(4))
+        : 0,
+  }));
+}
+
 function sanitizeHistory(history) {
   if (!Array.isArray(history)) return [];
 
@@ -173,6 +187,7 @@ async function sendMessage(req, res) {
     return res.status(200).json({
       assistantMessage: aiReply,
       turnScores,
+      retrievedMemories: sanitizeRetrievedMemories(memories),
       accuracy: accuracy
         ? {
             overallScore: accuracy.overallScore,
@@ -188,4 +203,4 @@ async function sendMessage(req, res) {
   }
 }
 
-module.exports = { sendMessage };
+module.exports = { sendMessage, sanitizeRetrievedMemories };
