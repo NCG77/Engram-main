@@ -219,6 +219,21 @@
   background-color: rgba(0, 0, 0, 0.03);
 }
 
+.journal-entry.active {
+  border-left: 2px solid;
+  padding-left: 13px;
+}
+
+.dark-mode .journal-entry.active {
+  border-left-color: var(--dark-accent);
+  background-color: rgba(255, 255, 255, 0.07);
+}
+
+.light-mode .journal-entry.active {
+  border-left-color: var(--light-accent);
+  background-color: rgba(0, 0, 0, 0.06);
+}
+
 .entry-item-title {
   margin: 0 0 8px 0;
   font-size: 1rem;
@@ -250,7 +265,7 @@
 
 .diary-main-content {
   flex: 1;
-  padding: 20px;
+  padding: 72px 24px 24px;
   height: 100%;
   overflow-y: auto;
   z-index: 1;
@@ -267,13 +282,13 @@
 
 .diary-form {
   max-width: 800px;
-  height: calc(100vh - 40px);
+  height: calc(100vh - 104px);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   position: relative;
-  padding: 20px;
+  padding: 12px 20px 20px;
 }
 
 .diary-title-input {
@@ -282,7 +297,7 @@
   border-radius: 8px;
   width: 100%;
   transition: all 0.3s ease;
-  margin-bottom: 20px;
+  margin-bottom: 4px;
   border: 1px solid;
   font-family: "Roboto Mono", monospace;
 }
@@ -308,7 +323,6 @@
   resize: none;
   transition: all 0.3s ease;
   font-family: "Roboto Mono", monospace;
-  margin-bottom: 70px;
   border: 1px solid;
   line-height: 1.6;
 }
@@ -350,9 +364,13 @@
   font-size: 1rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.3s ease;
-  position: relative;
-  bottom: 20px;
+  transition: all 0.2s ease;
+  align-self: flex-start;
+}
+
+.submit-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .dark-mode .submit-button {
@@ -365,48 +383,308 @@
   color: var(--light-bg);
 }
 
-.dark-mode .submit-button:hover {
-  background-color: rgba(255, 255, 255, 0.8);
+.dark-mode .submit-button:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.85);
 }
 
-.light-mode .submit-button:hover {
-  background-color: rgba(0, 0, 0, 0.8);
+.light-mode .submit-button:hover:not(:disabled) {
+  background-color: rgba(0, 0, 0, 0.85);
 }
 
 .journal-display {
-  padding: 20px;
+  padding: 12px 20px 32px;
   max-width: 800px;
   margin: 0 auto;
   width: 100%;
 }
 
-.back-button {
-  background: transparent;
-  border: none;
-  padding: 8px 16px;
-  border-radius: 6px;
-  cursor: pointer;
-  margin-bottom: 20px;
-  transition: all 0.3s ease;
+.entry-actions-bar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.entry-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.back-button,
+.edit-button,
+.cancel-button,
+.save-changes-button,
+.delete-button,
+.confirm-delete-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 6px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-family: "Roboto Mono", monospace;
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
 
-.dark-mode .back-button {
-  color: var(--dark-accent);
+.back-button:disabled,
+.edit-button:disabled,
+.cancel-button:disabled,
+.save-changes-button:disabled,
+.delete-button:disabled,
+.confirm-delete-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
-.light-mode .back-button {
-  color: var(--light-accent);
+.back-button,
+.edit-button,
+.cancel-button {
+  background: transparent;
+  border: 1px solid;
 }
 
-.dark-mode .back-button:hover {
-  background: rgba(255, 255, 255, 0.1);
+.dark-mode .back-button,
+.dark-mode .edit-button,
+.dark-mode .cancel-button {
+  color: var(--dark-text);
+  border-color: var(--dark-border);
 }
 
-.light-mode .back-button:hover {
+.light-mode .back-button,
+.light-mode .edit-button,
+.light-mode .cancel-button {
+  color: var(--light-text);
+  border-color: var(--light-border);
+}
+
+.dark-mode .back-button:hover:not(:disabled),
+.dark-mode .edit-button:hover:not(:disabled),
+.dark-mode .cancel-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.light-mode .back-button:hover:not(:disabled),
+.light-mode .edit-button:hover:not(:disabled),
+.light-mode .cancel-button:hover:not(:disabled) {
   background: rgba(0, 0, 0, 0.05);
+  border-color: rgba(0, 0, 0, 0.35);
+}
+
+.save-changes-button {
+  border: 1px solid transparent;
+}
+
+.dark-mode .save-changes-button {
+  background-color: var(--dark-accent);
+  color: var(--dark-bg);
+}
+
+.dark-mode .save-changes-button:hover:not(:disabled) {
+  background-color: #e2e2e2;
+}
+
+.light-mode .save-changes-button {
+  background-color: var(--light-accent);
+  color: var(--light-bg);
+}
+
+.light-mode .save-changes-button:hover:not(:disabled) {
+  background-color: #2b2b2b;
+}
+
+.delete-button {
+  background: transparent;
+  border: 1px solid;
+}
+
+.dark-mode .delete-button {
+  color: #ffb4ab;
+  border-color: #93000a;
+}
+
+.dark-mode .delete-button:hover:not(:disabled) {
+  background-color: #93000a;
+  color: #ffdad6;
+}
+
+.light-mode .delete-button {
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
+.light-mode .delete-button:hover:not(:disabled) {
+  background-color: #b91c1c;
+  border-color: #b91c1c;
+  color: #ffffff;
+}
+
+.confirm-delete-button {
+  border: 1px solid transparent;
+}
+
+.dark-mode .confirm-delete-button {
+  background-color: #bb0112;
+  color: #ffffff;
+}
+
+.dark-mode .confirm-delete-button:hover:not(:disabled) {
+  background-color: #93000a;
+}
+
+.light-mode .confirm-delete-button {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.light-mode .confirm-delete-button:hover:not(:disabled) {
+  background-color: #b91c1c;
+}
+
+.delete-confirm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid;
+  margin-bottom: 20px;
+}
+
+.dark-mode .delete-confirm-bar {
+  background-color: rgba(147, 0, 10, 0.2);
+  border-color: #93000a;
+  color: #ffdad6;
+}
+
+.light-mode .delete-confirm-bar {
+  background-color: #fef2f2;
+  border-color: #fca5a5;
+  color: #991b1b;
+}
+
+.delete-confirm-text {
+  font-size: 0.875rem;
+  font-family: "Roboto Mono", monospace;
+}
+
+.delete-confirm-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inline-error-message {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid;
+  font-size: 0.875rem;
+  font-family: "Roboto Mono", monospace;
+  margin-bottom: 16px;
+}
+
+.dark-mode .inline-error-message {
+  background-color: rgba(147, 0, 10, 0.25);
+  border-color: #93000a;
+  color: #ffb4ab;
+}
+
+.light-mode .inline-error-message {
+  background-color: #fef2f2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+.sidebar-error {
+  margin-bottom: 12px;
+}
+
+.diary-inline-edit-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.inline-edit-header-field {
+  margin-bottom: 16px;
+}
+
+.inline-edit-title-input {
+  width: 100%;
+  padding: 14px 16px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  border-radius: 8px;
+  border: 1px solid;
+  font-family: "Roboto Mono", monospace;
+  transition: all 0.2s ease;
+}
+
+.dark-mode .inline-edit-title-input {
+  background-color: var(--dark-secondary-bg);
+  border-color: var(--dark-border);
+  color: var(--dark-text);
+}
+
+.light-mode .inline-edit-title-input {
+  background-color: var(--light-secondary-bg);
+  border-color: var(--light-border);
+  color: var(--light-text);
+}
+
+.inline-edit-date {
+  margin-top: 8px;
+  margin-bottom: 0;
+}
+
+.inline-edit-content-input {
+  width: 100%;
+  min-height: 360px;
+  padding: 16px;
+  font-size: 1rem;
+  line-height: 1.7;
+  border-radius: 8px;
+  border: 1px solid;
+  resize: vertical;
+  font-family: "Roboto Mono", monospace;
+  transition: all 0.2s ease;
+}
+
+.dark-mode .inline-edit-content-input {
+  background-color: var(--dark-secondary-bg);
+  border-color: var(--dark-border);
+  color: var(--dark-text);
+}
+
+.light-mode .inline-edit-content-input {
+  background-color: var(--light-secondary-bg);
+  border-color: var(--light-border);
+  color: var(--light-text);
+}
+
+.inline-edit-title-input:focus,
+.inline-edit-content-input:focus {
+  outline: none;
+}
+
+.dark-mode .inline-edit-title-input:focus,
+.dark-mode .inline-edit-content-input:focus {
+  border-color: var(--dark-accent);
+  box-shadow: 0 0 0 2px rgba(229, 224, 224, 0.2);
+}
+
+.light-mode .inline-edit-title-input:focus,
+.light-mode .inline-edit-content-input:focus {
+  border-color: var(--light-accent);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
 }
 
 .entry-title {
