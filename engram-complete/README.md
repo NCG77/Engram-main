@@ -9,7 +9,7 @@ React + Vite client application for **Engram**, providing the public landing pag
 - **Styling**: Component-scoped CSS (`LandingPage.css`, `new_page.css`, `Policies.css`, `auth/styles.css`, `ChatInterface.css`, `DiaryApp.css`), Tailwind CSS, and `styled-components`
 - **Fonts**:
   - `CoolFont` (`Dune_Rise.ttf`) preloaded in `index.html` from `/fonts/Dune_Rise.ttf` (`public/fonts/Dune_Rise.ttf`)
-  - `Lora` and `Plus Jakarta Sans` loaded via Google Fonts (`index.html`, `src/index.css`)
+  - `Lora` and `Plus Jakarta Sans` loaded via Google Fonts (`index.html`)
   - `Inter` loaded in `src/components/auth/styles.css`
 
 ## Quick Start

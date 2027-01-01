@@ -1,8 +1,3 @@
-@font-face {
-  font-family: "CoolFont";
-  src: url("../LandingPage/assets/Dune_Rise.ttf") format("truetype");
-}
-
 /* Base Theme Variables */
 :root {
   --bg-sidebar: #121212;
