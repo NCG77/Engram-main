@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { clearAllDiaryDrafts } from "../diary_page/diaryUtils";
 import "./ChatInterface.css";
 
 const QUALITY_METRICS = [
@@ -165,6 +166,7 @@ const ChatInterface = () => {
             );
           } else if (response.status === 401) {
             setError("Session expired. Please login again.");
+            clearAllDiaryDrafts();
             localStorage.removeItem("token");
             setTimeout(() => navigate("/auth"), 1500);
           } else {

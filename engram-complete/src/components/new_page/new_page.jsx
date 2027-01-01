@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { clearAllDiaryDrafts } from '../diary_page/diaryUtils';
 import './new_page.css';
 
 class Pixel {
@@ -340,6 +341,7 @@ const NewPage = () => {
   }, []);
 
   const handleLogout = () => {
+    clearAllDiaryDrafts();
     localStorage.removeItem('token');
     localStorage.removeItem('userName');
     navigate('/');
