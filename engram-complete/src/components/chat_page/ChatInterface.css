@@ -903,3 +903,237 @@
     padding: 6px 8px;
   }
 }
+
+/* ==================================================
+   FAILED MESSAGE CARD & INLINE RETRY
+   ================================================== */
+.assistant .message-card.error-card {
+  border-color: rgba(187, 1, 18, 0.7);
+  background-color: rgba(147, 0, 10, 0.12);
+}
+
+.light .assistant .message-card.error-card {
+  border-color: rgba(185, 28, 28, 0.45);
+  background-color: #fef2f2;
+}
+
+.message-content.error-text {
+  color: #ffb4ab;
+}
+
+.light .message-content.error-text {
+  color: #991b1b;
+}
+
+.retry-action-row {
+  display: flex;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background-color: transparent;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.retry-btn:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: var(--text-muted);
+}
+
+.light .retry-btn {
+  border-color: rgba(185, 28, 28, 0.35);
+  color: #7f1d1d;
+  background-color: #ffffff;
+}
+
+.light .retry-btn:hover:not(:disabled) {
+  background-color: #fee2e2;
+  border-color: rgba(185, 28, 28, 0.55);
+}
+
+.retry-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==================================================
+   INLINE DELETE ERROR NOTICE
+   ================================================== */
+.chat-inline-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px auto 0;
+  width: calc(100% - 48px);
+  max-width: 752px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(187, 1, 18, 0.7);
+  background-color: rgba(147, 0, 10, 0.18);
+  color: #ffb4ab;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.light .chat-inline-error {
+  border-color: rgba(185, 28, 28, 0.4);
+  background-color: #fef2f2;
+  color: #991b1b;
+}
+
+.chat-inline-error-dismiss {
+  background: transparent;
+  border: 1px solid rgba(255, 180, 171, 0.4);
+  color: #ffb4ab;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease;
+}
+
+.chat-inline-error-dismiss:hover {
+  background-color: rgba(255, 180, 171, 0.12);
+}
+
+.light .chat-inline-error-dismiss {
+  border-color: rgba(153, 27, 27, 0.35);
+  color: #991b1b;
+}
+
+.light .chat-inline-error-dismiss:hover {
+  background-color: #fee2e2;
+}
+
+/* ==================================================
+   DELETE CONFIRMATION MODAL
+   ================================================== */
+.delete-modal-overlay {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(12, 14, 19, 0.65);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px 16px 96px;
+  z-index: 120;
+}
+
+.light .delete-modal-overlay {
+  background-color: rgba(24, 24, 27, 0.45);
+}
+
+.delete-modal {
+  width: 100%;
+  max-width: 440px;
+  border-radius: 14px;
+  background-color: #1e2025;
+  border: 1px solid var(--border-strong);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+}
+
+.light .delete-modal {
+  background-color: #ffffff;
+  border-color: var(--border-strong);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.18);
+}
+
+.delete-modal-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.delete-modal-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.delete-modal-desc {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.delete-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.modal-cancel-btn {
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background-color: transparent;
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.modal-cancel-btn:hover {
+  background-color: var(--bg-card-user);
+}
+
+.modal-delete-btn {
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: none;
+  background-color: #bb0112;
+  color: #ffc8c1;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.modal-delete-btn:hover {
+  background-color: #93000a;
+}
+
+.light .modal-delete-btn {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.light .modal-delete-btn:hover {
+  background-color: #b91c1c;
+}
+
+@media (max-width: 768px) {
+  .chat-inline-error {
+    width: calc(100% - 24px);
+    padding: 10px 12px;
+    font-size: 0.8rem;
+  }
+
+  .delete-modal-overlay {
+    align-items: center;
+    padding: 16px;
+  }
+}
