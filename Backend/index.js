@@ -29,6 +29,7 @@ app.use(
       return callback(null, false);
     },
     credentials: true,
+    exposedHeaders: ["Content-Disposition"],
   }),
 );
 app.use(express.json({ limit: "1mb" }));
@@ -57,6 +58,11 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
   if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
     return res.status(400).json({ error: "Invalid JSON body" });
+  }
+  if (err.type === "entity.too.large" || err.status === 413) {
+    return res.status(413).json({
+      error: "Request payload is too large. Maximum allowed import size is 900 KB.",
+    });
   }
   console.error("Unhandled error:", err);
   res.status(err.status || 500).json({ error: "Internal server error" });
