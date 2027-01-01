@@ -1,12 +1,5 @@
 /* Policies Styling: Privacy Policy & Terms of Service */
 
-@font-face {
-  font-family: "CoolFont";
-  src: url("../LandingPage/assets/Dune_Rise.ttf") format("truetype"),
-       url("/fonts/Dune_Rise.ttf") format("truetype");
-  font-display: swap;
-}
-
 .policy-page-container,
 .policy-page-container *,
 .policy-page-container *::before,
