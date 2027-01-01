@@ -10,18 +10,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.101.4",
-    "axios": "^1.8.4",
-    "cloudflared": "^0.7.0",
-    "dotenv": "^16.5.0",
-    "local": "^0.3.3",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "react-just-parallax": "^3.1.16",
-    "react-router-dom": "^6.30.0",
-    "scroll-lock": "^2.1.5",
-    "styled-components": "^6.1.17",
-    "tunnel": "^0.0.6"
+    "react-router-dom": "^6.30.0"
   },
   "devDependencies": {
     "@types/react": "^18.2.55",
