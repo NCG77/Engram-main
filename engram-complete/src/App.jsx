@@ -1,5 +1,4 @@
 import React, { Suspense, lazy } from "react";
-import './App.css';
 import { Routes, Route, Navigate } from "react-router-dom";
 
 const Auth = lazy(() => import("./components/auth/Auth"));

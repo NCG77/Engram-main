@@ -29,17 +29,3 @@ export const createDiaryEntry = async ({ title, content }) => {
   }
   return res.json(); 
 };
-export const deleteDiaryEntry = async (id) => {
-  const res = await fetch(`${BASE_URL}/${id}`, {
-    method: "DELETE",
-    headers: {
-      "Content-Type": "application/json",
-      ...getAuthHeader(),
-    },
-  });
-  if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error || "Failed to delete diary entry");
-  }
-  return res.json();
-};
