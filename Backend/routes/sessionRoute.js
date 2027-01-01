@@ -3,23 +3,7 @@ const router = express.Router();
 const Session = require("../models/Session");
 const authMiddleware = require("../middleware/authmiddleware");
 const { isValidObjectId } = require("../utils/date");
-
-const ALLOWED_ROLES = new Set(["user", "assistant"]);
-
-function sanitizeMessages(messages) {
-  if (!Array.isArray(messages)) return [];
-  return messages
-    .filter(
-      (message) =>
-        message &&
-        ALLOWED_ROLES.has(message.role) &&
-        typeof message.content === "string",
-    )
-    .map((message) => ({
-      role: message.role,
-      content: message.content,
-    }));
-}
+const { sanitizeChatMessages } = require("../utils/chatMessages");
 
 router.get("/", authMiddleware, async (req, res) => {
   try {
@@ -40,7 +24,7 @@ router.post("/", authMiddleware, async (req, res) => {
     const newSession = await Session.create({
       userId: req.userId,
       title: title || "New Chat",
-      messages: sanitizeMessages(messages),
+      messages: sanitizeChatMessages(messages),
       tokens: Number(tokens) > 0 ? Number(tokens) : 0,
     });
 
@@ -61,7 +45,7 @@ router.put("/:id", authMiddleware, async (req, res) => {
     const update = {};
 
     if (messages !== undefined) {
-      update.messages = sanitizeMessages(messages);
+      update.messages = sanitizeChatMessages(messages);
     }
     if (tokens !== undefined) {
       update.tokens = Number(tokens) > 0 ? Number(tokens) : 0;

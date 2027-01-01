@@ -1,12 +1,15 @@
 const Aura = require("../models/Aura");
 const User = require("../models/User");
 const TurnEval = require("../models/TurnEval");
-const { callGroqChat } = require("../utils/Client");
+const { callGroqChat, getGroqApiKey } = require("../utils/Client");
+const { sanitizeChatMessages } = require("../utils/chatMessages");
 const { retrieveMemories } = require("../services/memoryService");
 const { evaluateTurn } = require("../services/personaEval");
-const { recomputeAccuracy } = require("./accuracyservice");
+const {
+  recomputeAccuracy,
+  formatAccuracyResponse,
+} = require("./accuracyservice");
 
-const ALLOWED_HISTORY_ROLES = new Set(["user", "assistant"]);
 const MAX_HISTORY = 8;
 const MAX_MESSAGE_LENGTH = 4000;
 
@@ -91,28 +94,10 @@ HOW YOU THINK AND TALK:
 `.trim();
 }
 
-function sanitizeHistory(history) {
-  if (!Array.isArray(history)) return [];
-
-  return history
-    .filter(
-      (message) =>
-        message &&
-        ALLOWED_HISTORY_ROLES.has(message.role) &&
-        typeof message.content === "string" &&
-        message.content.trim().length > 0,
-    )
-    .slice(-MAX_HISTORY)
-    .map((message) => ({
-      role: message.role,
-      content: message.content.slice(0, MAX_MESSAGE_LENGTH),
-    }));
-}
-
 async function sendMessage(req, res) {
   const userId = req.userId;
   const { userMessage, history, sessionId } = req.body;
-  const apiKey = process.env.API || process.env.GROQ_API_KEY;
+  const apiKey = getGroqApiKey();
 
   if (!userId) {
     return res.status(401).json({ error: "Unauthorized" });
@@ -149,7 +134,11 @@ async function sendMessage(req, res) {
 
     const apiMessages = [
       { role: "system", content: systemPrompt },
-      ...sanitizeHistory(history),
+      ...sanitizeChatMessages(history, {
+        dropEmpty: true,
+        maxMessages: MAX_HISTORY,
+        maxContentLength: MAX_MESSAGE_LENGTH,
+      }),
       { role: "user", content: query },
     ];
 
@@ -173,14 +162,7 @@ async function sendMessage(req, res) {
     return res.status(200).json({
       assistantMessage: aiReply,
       turnScores,
-      accuracy: accuracy
-        ? {
-            overallScore: accuracy.overallScore,
-            breakdown: accuracy.breakdown || {},
-            sampleCounts: accuracy.sampleCounts || { reviews: 0, turns: 0 },
-            method: accuracy.method || "composite-v1",
-          }
-        : null,
+      accuracy: formatAccuracyResponse(accuracy),
     });
   } catch (err) {
     console.error("❌ [Chat] Controller Error:", err.message);

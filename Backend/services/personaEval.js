@@ -1,4 +1,12 @@
-const { tokenize } = require("./memoryService");
+const { tokenize, recencyScore } = require("./memoryService");
+
+const OCEAN_TRAITS = [
+  "openness",
+  "conscientiousness",
+  "extraversion",
+  "agreeableness",
+  "neuroticism",
+];
 
 const HUMAN_HALF_LIFE_DAYS = 14;
 const TURN_HALF_LIFE_DAYS = 7;
@@ -59,11 +67,7 @@ function recencyWeightedMean(items, getValue, getDate, halfLifeDays) {
   for (const item of items) {
     const value = Number(getValue(item));
     if (Number.isNaN(value)) continue;
-    const ageDays = Math.max(
-      0,
-      (now - new Date(getDate(item)).getTime()) / 86400000,
-    );
-    const weight = Math.exp((-Math.LN2 * ageDays) / halfLifeDays);
+    const weight = recencyScore(getDate(item), now, halfLifeDays);
     weightedSum += value * weight;
     weightTotal += weight;
   }
@@ -74,15 +78,9 @@ function recencyWeightedMean(items, getValue, getDate, halfLifeDays) {
 
 function traitFidelityFromReview(review) {
   const ratings = review.ratings || {};
-  const values = [
-    ratings.openness,
-    ratings.conscientiousness,
-    ratings.extraversion,
-    ratings.agreeableness,
-    ratings.neuroticism,
-  ]
-    .map(Number)
-    .filter((value) => !Number.isNaN(value));
+  const values = OCEAN_TRAITS.map((trait) => Number(ratings[trait])).filter(
+    (value) => !Number.isNaN(value),
+  );
 
   if (!values.length) return null;
   const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -136,6 +134,7 @@ function evaluateTurn(reply, memories) {
 }
 
 module.exports = {
+  OCEAN_TRAITS,
   WEIGHTS,
   HUMAN_HALF_LIFE_DAYS,
   TURN_HALF_LIFE_DAYS,

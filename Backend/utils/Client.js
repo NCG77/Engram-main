@@ -82,4 +82,8 @@ function callGroqChat(messages, apiKey) {
   });
 }
 
-module.exports = { callGroqJSON, callGroqChat };
+function getGroqApiKey() {
+  return process.env.API || process.env.GROQ_API_KEY;
+}
+
+module.exports = { callGroqJSON, callGroqChat, getGroqApiKey };
