@@ -355,11 +355,14 @@ const NewPage = () => {
 
         <div className="new-page-nav-right">
           {userName && (
-            <div className="user-pill">
+            <Link to="/settings" className="user-pill user-pill-link" title="Account Settings">
               <span className="user-dot"></span>
               <span className="user-name">{userName}</span>
-            </div>
+            </Link>
           )}
+          <Link to="/settings" className="nav-settings-btn">
+            Settings
+          </Link>
           <button className="nav-logout-btn" onClick={handleLogout}>
             Sign Out
           </button>

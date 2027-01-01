@@ -4,6 +4,8 @@ const {
   registerUser,
   loginUser,
   getMe,
+  exportUserData,
+  deleteUserAccount,
   forgotPassword,
   resetPassword,
 } = require("../controllers/userController");
@@ -24,5 +26,7 @@ router.post("/login", authLimiter, loginUser);
 router.post("/forgot-password", authLimiter, forgotPassword);
 router.post("/reset-password", authLimiter, resetPassword);
 router.get("/me", authenticateUser, getMe);
+router.get("/me/export", authenticateUser, exportUserData);
+router.delete("/me", authLimiter, authenticateUser, deleteUserAccount);
 
 module.exports = router;

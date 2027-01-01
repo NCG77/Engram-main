@@ -91,6 +91,31 @@
   border-radius: 9999px;
   font-size: 0.85rem;
   color: #e4e4e7;
+  text-decoration: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.user-pill-link:hover {
+  border-color: rgba(255, 255, 255, 0.32);
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.nav-settings-btn {
+  color: #d4d4d8;
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 0.42rem 0.9rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.nav-settings-btn:hover {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.35);
+  background-color: rgba(255, 255, 255, 0.06);
 }
 
 .user-dot {
@@ -425,9 +450,12 @@
   }
 
   .user-pill {
-    padding: 0.3rem 0.65rem;
-    font-size: 0.78rem;
-    max-width: 130px;
+    display: none;
+  }
+
+  .nav-settings-btn {
+    padding: 0.38rem 0.75rem;
+    font-size: 0.8rem;
   }
 
   .user-name {

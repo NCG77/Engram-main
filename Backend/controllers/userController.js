@@ -1,5 +1,11 @@
 const crypto = require("crypto");
 const User = require("../models/User");
+const Diary = require("../models/diary");
+const Session = require("../models/Session");
+const Aura = require("../models/Aura");
+const Review = require("../models/Review");
+const Accuracy = require("../models/Accuracy");
+const TurnEval = require("../models/TurnEval");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
@@ -172,13 +178,115 @@ exports.resetPassword = async (req, res) => {
 
 exports.getMe = async (req, res) => {
   try {
-    const user = await User.findById(req.userId).select("-password");
+    const user = await User.findById(req.userId)
+      .select("-password -passwordResetToken -passwordResetExpires")
+      .lean();
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
-    res.json(user);
+
+    const [diaryCount, sessionCount, aura] = await Promise.all([
+      Diary.countDocuments({ userId: req.userId }),
+      Session.countDocuments({ userId: req.userId }),
+      Aura.exists({ userId: req.userId }),
+    ]);
+
+    res.json({
+      ...user,
+      stats: {
+        diaryCount,
+        sessionCount,
+        hasAura: Boolean(aura),
+      },
+    });
   } catch (error) {
     console.error("Get profile error:", error.message);
     res.status(500).json({ error: "Failed to load profile" });
+  }
+};
+
+exports.exportUserData = async (req, res) => {
+  try {
+    const userId = req.userId;
+    const [user, diaries, sessions, aura, reviews, accuracy, turnEvals] =
+      await Promise.all([
+        User.findById(userId)
+          .select("-password -passwordResetToken -passwordResetExpires")
+          .lean(),
+        Diary.find({ userId }).sort({ createdAt: -1 }).lean(),
+        Session.find({ userId }).sort({ updatedAt: -1 }).lean(),
+        Aura.findOne({ userId }).lean(),
+        Review.find({ user: userId }).sort({ createdAt: -1 }).lean(),
+        Accuracy.find({ userId }).sort({ date: -1 }).lean(),
+        TurnEval.find({ userId }).sort({ createdAt: -1 }).lean(),
+      ]);
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const safeUser = { ...user };
+    delete safeUser.password;
+    delete safeUser.passwordResetToken;
+    delete safeUser.passwordResetExpires;
+
+    const exportPayload = {
+      exportedAt: new Date().toISOString(),
+      user: safeUser,
+      diaries,
+      sessions,
+      aura: aura || null,
+      reviews,
+      accuracy,
+      turnEvals,
+    };
+
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader(
+      "Content-Disposition",
+      'attachment; filename="engram-data-export.json"',
+    );
+    return res.status(200).json(exportPayload);
+  } catch (error) {
+    console.error("Export user data error:", error.message);
+    return res.status(500).json({ error: "Failed to export account data" });
+  }
+};
+
+exports.deleteUserAccount = async (req, res) => {
+  try {
+    const userId = req.userId;
+    const password = req.body?.password;
+
+    if (typeof password !== "string" || !password) {
+      return res.status(400).json({ message: "Current password is required" });
+    }
+
+    const user = await User.findById(userId).select("+password");
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      return res.status(401).json({ message: "Incorrect password" });
+    }
+
+    await Promise.all([
+      Diary.deleteMany({ userId }),
+      Session.deleteMany({ userId }),
+      Aura.deleteMany({ userId }),
+      Review.deleteMany({ user: userId }),
+      Accuracy.deleteMany({ userId }),
+      TurnEval.deleteMany({ userId }),
+      User.deleteOne({ _id: userId }),
+    ]);
+
+    return res.status(200).json({
+      message: "Account and all associated data deleted permanently",
+    });
+  } catch (error) {
+    console.error("Delete account error:", error.message);
+    return res.status(500).json({ error: "Failed to delete account" });
   }
 };
