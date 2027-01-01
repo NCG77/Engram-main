@@ -2,6 +2,368 @@ import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./ChatInterface.css";
 
+const OCEAN_TRAITS = [
+  { key: "Openness", reviewKey: "openness", label: "Openness" },
+  {
+    key: "Conscientiousness",
+    reviewKey: "conscientiousness",
+    label: "Conscientiousness",
+  },
+  { key: "Extraversion", reviewKey: "extraversion", label: "Extraversion" },
+  { key: "Agreeableness", reviewKey: "agreeableness", label: "Agreeableness" },
+  { key: "Neuroticism", reviewKey: "neuroticism", label: "Neuroticism" },
+];
+
+const EXTENDED_TRAITS = [
+  { key: "Relations", label: "Relations" },
+  { key: "Other", label: "Other" },
+  { key: "Style", label: "Style" },
+];
+
+const ALL_TRAIT_KEYS = [
+  ...OCEAN_TRAITS.map((trait) => trait.key),
+  ...EXTENDED_TRAITS.map((trait) => trait.key),
+];
+
+const MAX_TRAIT_DESCRIPTION_LENGTH = 600;
+
+const DEFAULT_OCEAN_RATINGS = {
+  openness: 7,
+  conscientiousness: 7,
+  extraversion: 7,
+  agreeableness: 7,
+  neuroticism: 7,
+};
+
+function formatMemoryDate(dateValue) {
+  if (!dateValue) return "";
+  const parsed = new Date(dateValue);
+  if (Number.isNaN(parsed.getTime())) return "";
+  const nowYear = new Date().getFullYear();
+  return parsed.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    ...(parsed.getFullYear() !== nowYear ? { year: "numeric" } : {}),
+  });
+}
+
+function formatTraitScoreBadge(accuracy, reviewKey) {
+  const reviewsCount = Number(accuracy?.sampleCounts?.reviews) || 0;
+  if (reviewsCount <= 0) return null;
+  const pct = accuracy?.breakdown?.[reviewKey];
+  if (pct === null || pct === undefined || Number.isNaN(Number(pct))) {
+    return null;
+  }
+  const outOfTen = Math.round(Number(pct) / 10);
+  return `${Math.max(0, Math.min(10, outOfTen))}/10`;
+}
+
+function TraitRatingPopover({
+  initialRatings,
+  onSubmit,
+  onClose,
+  submitting,
+  error,
+}) {
+  const [ratings, setRatings] = useState(() => ({
+    ...DEFAULT_OCEAN_RATINGS,
+    ...(initialRatings || {}),
+  }));
+
+  const handleSliderChange = (reviewKey, value) => {
+    setRatings((prev) => ({
+      ...prev,
+      [reviewKey]: Number(value),
+    }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSubmit(ratings);
+  };
+
+  return (
+    <div
+      className="trait-rating-popover"
+      role="dialog"
+      aria-label="Rate OCEAN Fidelity"
+    >
+      <div className="trait-rating-header">
+        <h3>Rate OCEAN Fidelity (0-10)</h3>
+        <button
+          type="button"
+          className="trait-rating-close"
+          onClick={onClose}
+          aria-label="Close rating popover"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form onSubmit={handleSubmit} className="trait-rating-form">
+        <div className="trait-rating-sliders">
+          {OCEAN_TRAITS.map((trait) => (
+            <label key={trait.reviewKey} className="trait-slider-row">
+              <div className="trait-slider-meta">
+                <span>{trait.label}</span>
+                <span className="trait-slider-value">
+                  {ratings[trait.reviewKey]}
+                </span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="10"
+                step="1"
+                value={ratings[trait.reviewKey]}
+                onChange={(e) =>
+                  handleSliderChange(trait.reviewKey, e.target.value)
+                }
+                aria-label={`${trait.label} fidelity rating`}
+                className="trait-slider-input"
+              />
+            </label>
+          ))}
+        </div>
+        {error && (
+          <p className="trait-rating-error" role="alert">
+            {error}
+          </p>
+        )}
+        <button
+          type="submit"
+          className="trait-rating-submit"
+          disabled={submitting}
+        >
+          {submitting ? "Submitting..." : "Submit Ratings"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function PersonaInspectorDrawer({
+  isOpen,
+  onClose,
+  personality,
+  accuracy,
+  onSaveTrait,
+}) {
+  const [editingTrait, setEditingTrait] = useState(null);
+  const [draftText, setDraftText] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setEditingTrait(null);
+      setSaveError(null);
+    }
+  }, [isOpen]);
+
+  const startEdit = (traitKey) => {
+    setEditingTrait(traitKey);
+    setDraftText(personality?.[traitKey]?.Description || "");
+    setSaveError(null);
+  };
+
+  const cancelEdit = () => {
+    setEditingTrait(null);
+    setDraftText("");
+    setSaveError(null);
+  };
+
+  const handleSave = async (traitKey) => {
+    const trimmed = draftText.trim();
+    if (trimmed.length > MAX_TRAIT_DESCRIPTION_LENGTH) {
+      setSaveError(
+        `Description must be at most ${MAX_TRAIT_DESCRIPTION_LENGTH} characters.`,
+      );
+      return;
+    }
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await onSaveTrait(traitKey, trimmed);
+      setEditingTrait(null);
+      setDraftText("");
+    } catch (err) {
+      setSaveError(err.message || "Failed to save trait update.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const renderTraitCard = (traitKey, label, scoreBadge = null, showHeader = true) => {
+    const isEditing = editingTrait === traitKey;
+    const description = personality?.[traitKey]?.Description || "";
+
+    return (
+      <div
+        key={traitKey}
+        className={`inspector-card ${isEditing ? "editing" : ""}`}
+      >
+        {showHeader && (
+          <div className="inspector-card-head">
+            <span className="inspector-card-title">{label}</span>
+            <div className="inspector-card-meta">
+              {scoreBadge && (
+                <span className="inspector-score-badge">{scoreBadge}</span>
+              )}
+              {isEditing ? (
+                <span className="inspector-editing-tag">Editing</span>
+              ) : (
+                <button
+                  type="button"
+                  className="inspector-edit-btn"
+                  onClick={() => startEdit(traitKey)}
+                  aria-label={`Edit ${label}`}
+                >
+                  Edit
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {isEditing ? (
+          <div className="inspector-editor">
+            <textarea
+              className="inspector-textarea"
+              rows={3}
+              maxLength={MAX_TRAIT_DESCRIPTION_LENGTH}
+              value={draftText}
+              onChange={(e) => setDraftText(e.target.value)}
+              aria-label={`${label} description`}
+              disabled={saving}
+            />
+            {saveError && (
+              <p className="inspector-save-error" role="alert">
+                {saveError}
+              </p>
+            )}
+            <div className="inspector-editor-footer">
+              <span className="inspector-char-count">
+                {draftText.length}/{MAX_TRAIT_DESCRIPTION_LENGTH}
+              </span>
+              <div className="inspector-editor-actions">
+                <button
+                  type="button"
+                  className="inspector-cancel-btn"
+                  onClick={cancelEdit}
+                  disabled={saving}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="inspector-save-btn"
+                  onClick={() => handleSave(traitKey)}
+                  disabled={saving}
+                >
+                  {saving ? "Saving..." : "Save"}
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <p className="inspector-card-body">
+            {description || "No description recorded yet."}
+          </p>
+        )}
+      </div>
+    );
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <>
+      <div
+        className="inspector-overlay"
+        onClick={onClose}
+        aria-hidden="true"
+      ></div>
+      <aside
+        className="inspector-drawer"
+        aria-label="Persona and Memory Inspector"
+      >
+        <div className="inspector-header">
+          <h2>Persona &amp; Memory Inspector</h2>
+          <button
+            type="button"
+            className="icon-btn inspector-close-btn"
+            onClick={onClose}
+            aria-label="Close inspector"
+            title="Close inspector"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div className="inspector-body">
+          <section className="inspector-section">
+            <h3 className="inspector-section-title">OCEAN Profile</h3>
+            <div className="inspector-card-list">
+              {OCEAN_TRAITS.map((trait) =>
+                renderTraitCard(
+                  trait.key,
+                  trait.label,
+                  formatTraitScoreBadge(accuracy, trait.reviewKey),
+                  true,
+                ),
+              )}
+            </div>
+          </section>
+
+          {EXTENDED_TRAITS.map((trait) => {
+            const isEditing = editingTrait === trait.key;
+            return (
+              <section key={trait.key} className="inspector-section">
+                <div className="inspector-section-head">
+                  <h3 className="inspector-section-title">{trait.label}</h3>
+                  {isEditing ? (
+                    <span className="inspector-editing-tag">Editing</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="inspector-edit-btn"
+                      onClick={() => startEdit(trait.key)}
+                      aria-label={`Edit ${trait.label}`}
+                    >
+                      Edit
+                    </button>
+                  )}
+                </div>
+                {renderTraitCard(trait.key, trait.label, null, false)}
+              </section>
+            );
+          })}
+        </div>
+      </aside>
+    </>
+  );
+}
+
 const QUALITY_METRICS = [
   {
     key: "humanFidelity",
@@ -116,6 +478,11 @@ const ChatInterface = () => {
   const [copiedIndex, setCopiedIndex] = useState(null);
   const [accuracy, setAccuracy] = useState({ overallScore: 0 });
   const [showAccuracy, setShowAccuracy] = useState(false);
+  const [isInspectorOpen, setIsInspectorOpen] = useState(false);
+  const [expandedMemories, setExpandedMemories] = useState({});
+  const [openRatingIndex, setOpenRatingIndex] = useState(null);
+  const [ratingSubmitting, setRatingSubmitting] = useState(false);
+  const [ratingError, setRatingError] = useState(null);
 
   const messagesEndRef = useRef(null);
   const navigate = useNavigate();
@@ -291,6 +658,9 @@ const ChatInterface = () => {
         role: "assistant",
         content: chatData.assistantMessage,
         turnScores: chatData.turnScores || null,
+        retrievedMemories: Array.isArray(chatData.retrievedMemories)
+          ? chatData.retrievedMemories
+          : [],
       };
       const updatedMessages = [...messages, userMessage, botMessage];
       setMessages(updatedMessages);
@@ -410,6 +780,82 @@ const ChatInterface = () => {
     }
   };
 
+  const saveTraitEdit = async (traitKey, description) => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      throw new Error("Session expired. Please login again.");
+    }
+    const response = await fetch(`${baseUrl}/api/aura`, {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        personality: {
+          [traitKey]: { Description: description },
+        },
+      }),
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || "Failed to save personality update.");
+    }
+    if (data && data.personality) {
+      setPersonality(data.personality);
+    }
+  };
+
+  const toggleMemoryCitations = (index) => {
+    setExpandedMemories((prev) => ({
+      ...prev,
+      [index]: !prev[index],
+    }));
+  };
+
+  const submitTraitRatings = async (ratings, index) => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      setRatingError("Session expired. Please login again.");
+      return;
+    }
+    setRatingSubmitting(true);
+    setRatingError(null);
+    try {
+      const response = await fetch(`${baseUrl}/api/reviews`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ratings,
+          sessionId: activeSessionId,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setRatingError(data.error || "Failed to submit trait ratings.");
+        return;
+      }
+      if (data.accuracy && typeof data.accuracy.overallScore === "number") {
+        setAccuracy(data.accuracy);
+      }
+      setMessages((prev) =>
+        prev.map((message, i) =>
+          i === index ? { ...message, ratedTraits: ratings } : message,
+        ),
+      );
+      setOpenRatingIndex(null);
+    } catch (err) {
+      console.error("Failed to save trait ratings:", err);
+      setRatingError("Network error while saving ratings.");
+    } finally {
+      setRatingSubmitting(false);
+    }
+  };
+
   // SESSION MANAGEMENT
   const startNewConversation = () => {
     setMessages([]);
@@ -417,6 +863,9 @@ const ChatInterface = () => {
     setShowWelcome(true);
     setError(null);
     setCopiedIndex(null);
+    setExpandedMemories({});
+    setOpenRatingIndex(null);
+    setRatingError(null);
     setIsSidebarOpen(false);
     setActiveSessionId(null);
   };
@@ -425,6 +874,9 @@ const ChatInterface = () => {
     setMessages(sessionToLoad.messages || []);
     setActiveSessionId(sessionToLoad._id);
     setShowWelcome(false);
+    setExpandedMemories({});
+    setOpenRatingIndex(null);
+    setRatingError(null);
     setIsSidebarOpen(false);
   };
 
@@ -691,6 +1143,15 @@ const ChatInterface = () => {
               )}
             </div>
             <button
+              type="button"
+              className={`persona-btn ${isInspectorOpen ? "active" : ""}`}
+              onClick={() => setIsInspectorOpen((open) => !open)}
+              aria-expanded={isInspectorOpen}
+              title="Inspect and edit persona traits"
+            >
+              <span>Persona</span>
+            </button>
+            <button
               className="diary-btn"
               onClick={() => navigate("/diary")}
               title="Head to Diary"
@@ -758,110 +1219,165 @@ const ChatInterface = () => {
                 <p className="welcome-subtitle">
                   Your personalized minimal AI companion
                 </p>
-                <div className="trait-chips">
-                  <span className="chip">
-                    O: {personality.Openness?.Description?.substring(0, 10)}...
-                  </span>
-                  <span className="chip">
-                    C:{" "}
-                    {personality.Conscientiousness?.Description?.substring(
-                      0,
-                      10,
-                    )}
-                    ...
-                  </span>
-                  <span className="chip">
-                    E: {personality.Extraversion?.Description?.substring(0, 10)}
-                    ...
-                  </span>
+                <div className="persona-summary-bar">
+                  <div className="persona-summary-info">
+                    <span className="persona-summary-dot" aria-hidden="true" />
+                    <span className="persona-summary-text">
+                      {
+                        ALL_TRAIT_KEYS.filter(
+                          (key) => personality?.[key]?.Description?.trim(),
+                        ).length
+                      }{" "}
+                      of {ALL_TRAIT_KEYS.length} persona fields active · OCEAN,
+                      Relations, Other &amp; Style
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="persona-summary-btn"
+                    onClick={() => setIsInspectorOpen(true)}
+                  >
+                    Inspect &amp; Edit Persona
+                  </button>
                 </div>
               </div>
             )}
 
-            {messages.map((message, index) => (
-              <div key={index} className={`message-wrapper ${message.role}`}>
-                <div className="message-card">
-                  {message.role === "assistant" && (
-                    <div className="message-header">
-                      <span className="model-tag">
-                        engram/personality-model
-                      </span>
-                    </div>
-                  )}
+            {messages.map((message, index) => {
+              const retrievedMemories = Array.isArray(message.retrievedMemories)
+                ? message.retrievedMemories
+                : [];
+              const hasMemories = retrievedMemories.length > 0;
+              const isMemoriesExpanded = Boolean(expandedMemories[index]);
+              const isRatingOpen = openRatingIndex === index;
 
-                  <div className="message-content">{message.content}</div>
+              return (
+                <div key={index} className={`message-wrapper ${message.role}`}>
+                  <div className="message-card">
+                    {message.role === "assistant" && (
+                      <div className="message-header">
+                        <span className="model-tag">
+                          engram/personality-model
+                        </span>
+                      </div>
+                    )}
 
-                  {message.role === "assistant" && message.turnScores && (
-                    <div className="reply-quality">
-                      <span
-                        className={`quality-pill ${
-                          message.turnScores.memoriesUsed
-                            ? qualityTone(message.turnScores.memoryGrounding)
-                            : "muted"
-                        }`}
-                        title="How much this reply used matching diary memories"
-                      >
-                        Memory{" "}
-                        {message.turnScores.memoriesUsed
-                          ? `${Number(message.turnScores.memoryGrounding).toFixed(0)}%`
-                          : "none"}
-                      </span>
-                      <span
-                        className={`quality-pill ${qualityTone(message.turnScores.inCharacter)}`}
-                        title="Whether the reply stayed in character"
-                      >
-                        Character{" "}
-                        {Number(message.turnScores.inCharacter).toFixed(0)}%
-                      </span>
-                    </div>
-                  )}
+                    <div className="message-content">{message.content}</div>
 
-                  {message.role === "assistant" && (
-                    <div className="message-actions">
-                      <button
-                        className={`action-icon ${message.ratedLikeness >= 7 ? "active-up" : ""}`}
-                        title="This sounded like me"
-                        onClick={() => rateLikeness(9, index)}
-                      >
-                        <svg
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
+                    {message.role === "assistant" &&
+                      (message.turnScores || hasMemories) && (
+                        <div className="reply-quality">
+                          {hasMemories ? (
+                            <button
+                              type="button"
+                              className={`quality-pill quality-pill-btn ${
+                                message.turnScores?.memoriesUsed
+                                  ? qualityTone(
+                                      message.turnScores.memoryGrounding,
+                                    )
+                                  : "good"
+                              } ${isMemoriesExpanded ? "expanded" : ""}`}
+                              onClick={() => toggleMemoryCitations(index)}
+                              aria-expanded={isMemoriesExpanded}
+                              title="View retrieved diary memories for this reply"
+                            >
+                              <span>
+                                Memory{" "}
+                                {message.turnScores?.memoriesUsed
+                                  ? `${Number(message.turnScores.memoryGrounding).toFixed(0)}%`
+                                  : `${retrievedMemories.length}`}
+                              </span>
+                              <svg
+                                className={`memory-chevron ${isMemoriesExpanded ? "open" : ""}`}
+                                width="12"
+                                height="12"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              >
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                              </svg>
+                            </button>
+                          ) : (
+                            message.turnScores && (
+                              <span
+                                className={`quality-pill ${
+                                  message.turnScores.memoriesUsed
+                                    ? qualityTone(
+                                        message.turnScores.memoryGrounding,
+                                      )
+                                    : "muted"
+                                }`}
+                                title="How much this reply used matching diary memories"
+                              >
+                                Memory{" "}
+                                {message.turnScores.memoriesUsed
+                                  ? `${Number(message.turnScores.memoryGrounding).toFixed(0)}%`
+                                  : "none"}
+                              </span>
+                            )
+                          )}
+                          {message.turnScores && (
+                            <span
+                              className={`quality-pill ${qualityTone(message.turnScores.inCharacter)}`}
+                              title="Whether the reply stayed in character"
+                            >
+                              Character{" "}
+                              {Number(message.turnScores.inCharacter).toFixed(0)}
+                              %
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                    {message.role === "assistant" &&
+                      hasMemories &&
+                      isMemoriesExpanded && (
+                        <div
+                          className="memory-citations"
+                          aria-label="Retrieved memories"
                         >
-                          <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"></path>
-                          <path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
-                        </svg>
-                      </button>
-                      <button
-                        className={`action-icon ${message.ratedLikeness != null && message.ratedLikeness <= 4 ? "active-down" : ""}`}
-                        title="This did not sound like me"
-                        onClick={() => rateLikeness(2, index)}
-                      >
-                        <svg
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
+                          <div className="memory-citations-header">
+                            <span>
+                              Retrieved Memories ({retrievedMemories.length})
+                            </span>
+                          </div>
+                          <div className="memory-citations-grid">
+                            {retrievedMemories.map((memory, memIdx) => {
+                              const formattedDate = formatMemoryDate(
+                                memory.date,
+                              );
+                              return (
+                                <article
+                                  key={memory.id || memIdx}
+                                  className="memory-citation-card"
+                                >
+                                  <div className="memory-citation-title">
+                                    {formattedDate ? `${formattedDate} · ` : ""}
+                                    {memory.title || "Untitled"}
+                                  </div>
+                                  <p className="memory-citation-text">
+                                    {memory.text}
+                                  </p>
+                                </article>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                    {message.role === "assistant" && (
+                      <div className="message-actions">
+                        <button
+                          type="button"
+                          className={`action-icon ${message.ratedLikeness >= 7 ? "active-up" : ""}`}
+                          title="This sounded like me"
+                          aria-label="Thumbs up"
+                          onClick={() => rateLikeness(9, index)}
                         >
-                          <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3z"></path>
-                          <path d="M17 2h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"></path>
-                        </svg>
-                      </button>
-                      <button
-                        onClick={() => copyToClipboard(message.content, index)}
-                        className="action-icon"
-                        title="Copy text"
-                      >
-                        {copiedIndex === index ? (
                           <svg
                             width="14"
                             height="14"
@@ -872,9 +1388,17 @@ const ChatInterface = () => {
                             strokeLinecap="round"
                             strokeLinejoin="round"
                           >
-                            <polyline points="20 6 9 17 4 12"></polyline>
+                            <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"></path>
+                            <path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
                           </svg>
-                        ) : (
+                        </button>
+                        <button
+                          type="button"
+                          className={`action-icon ${message.ratedLikeness != null && message.ratedLikeness <= 4 ? "active-down" : ""}`}
+                          title="This did not sound like me"
+                          aria-label="Thumbs down"
+                          onClick={() => rateLikeness(2, index)}
+                        >
                           <svg
                             width="14"
                             height="14"
@@ -885,23 +1409,110 @@ const ChatInterface = () => {
                             strokeLinecap="round"
                             strokeLinejoin="round"
                           >
-                            <rect
-                              x="9"
-                              y="9"
-                              width="13"
-                              height="13"
-                              rx="2"
-                              ry="2"
-                            ></rect>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3z"></path>
+                            <path d="M17 2h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"></path>
                           </svg>
+                        </button>
+                        <button
+                          type="button"
+                          className={`rate-traits-btn ${isRatingOpen || message.ratedTraits ? "active" : ""}`}
+                          onClick={() => {
+                            setRatingError(null);
+                            setOpenRatingIndex(isRatingOpen ? null : index);
+                          }}
+                          aria-expanded={isRatingOpen}
+                          title="Rate OCEAN trait fidelity for this reply"
+                        >
+                          <svg
+                            width="13"
+                            height="13"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <line x1="4" y1="21" x2="4" y2="14"></line>
+                            <line x1="4" y1="10" x2="4" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="12"></line>
+                            <line x1="12" y1="8" x2="12" y2="3"></line>
+                            <line x1="20" y1="21" x2="20" y2="16"></line>
+                            <line x1="20" y1="12" x2="20" y2="3"></line>
+                            <line x1="1" y1="14" x2="7" y2="14"></line>
+                            <line x1="9" y1="8" x2="15" y2="8"></line>
+                            <line x1="17" y1="16" x2="23" y2="16"></line>
+                          </svg>
+                          <span>
+                            {message.ratedTraits
+                              ? "Traits rated"
+                              : "Rate traits"}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(message.content, index)}
+                          className="action-icon"
+                          title="Copy text"
+                          aria-label="Copy reply"
+                        >
+                          {copiedIndex === index ? (
+                            <svg
+                              width="14"
+                              height="14"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                          ) : (
+                            <svg
+                              width="14"
+                              height="14"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <rect
+                                x="9"
+                                y="9"
+                                width="13"
+                                height="13"
+                                rx="2"
+                                ry="2"
+                              ></rect>
+                              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                          )}
+                        </button>
+
+                        {isRatingOpen && (
+                          <TraitRatingPopover
+                            initialRatings={message.ratedTraits}
+                            onSubmit={(ratings) =>
+                              submitTraitRatings(ratings, index)
+                            }
+                            onClose={() => {
+                              setOpenRatingIndex(null);
+                              setRatingError(null);
+                            }}
+                            submitting={ratingSubmitting}
+                            error={ratingError}
+                          />
                         )}
-                      </button>
-                    </div>
-                  )}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
 
             {loading && (
               <div className="message-wrapper assistant">
@@ -954,6 +1565,14 @@ const ChatInterface = () => {
           </div>
         </div>
       </main>
+
+      <PersonaInspectorDrawer
+        isOpen={isInspectorOpen}
+        onClose={() => setIsInspectorOpen(false)}
+        personality={personality}
+        accuracy={accuracy}
+        onSaveTrait={saveTraitEdit}
+      />
     </div>
   );
 };
