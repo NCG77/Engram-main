@@ -13,10 +13,6 @@
   "license": "ISC",
   "devDependencies": {
     "concurrently": "^9.1.2"
-  },
-  "dependencies": {
-    "groq": "^3.85.1",
-    "lucide-react": "^0.300.0"
   }
 }
 
