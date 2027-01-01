@@ -42,12 +42,18 @@ const Auth = () => {
       const data = await res.json();
 
       if (res.ok) {
-        setMessage("Registration successful! Please sign in.");
-        setMessageType("success");
-        toggle(true);
-        setName("");
-        setEmail("");
-        setPassword("");
+        if (data.token) {
+          localStorage.setItem("token", data.token);
+          localStorage.setItem("userName", data.name || name.trim());
+          navigate("/new_page");
+        } else {
+          setMessage("Registration successful! Please sign in.");
+          setMessageType("success");
+          toggle(true);
+          setName("");
+          setEmail("");
+          setPassword("");
+        }
       } else {
         setMessage(data.error || data.message || "Registration failed.");
         setMessageType("error");

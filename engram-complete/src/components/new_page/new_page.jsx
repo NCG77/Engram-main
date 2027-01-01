@@ -328,9 +328,56 @@ if (typeof window !== 'undefined') {
   }
 }
 
+const getBaseUrl = () => {
+  let url;
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta.env) {
+      url = import.meta.env.VITE_REACT_APP_BACKEND_BASEURL;
+    }
+  } catch {
+    // Fallback to local backend
+  }
+  return (url || 'http://localhost:5000').replace(/\/$/, '');
+};
+
+const ARROW_ICON = (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M5 12h14M12 5l7 7-7 7" />
+  </svg>
+);
+
+const LOCK_ICON = (
+  <svg
+    width="15"
+    height="15"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+  </svg>
+);
+
 const NewPage = () => {
   const navigate = useNavigate();
   const [userName, setUserName] = useState('');
+  const [auraStatus, setAuraStatus] = useState('ready');
+  const baseUrl = getBaseUrl();
 
   useEffect(() => {
     const storedName = localStorage.getItem('userName');
@@ -339,11 +386,260 @@ const NewPage = () => {
     }
   }, []);
 
+  useEffect(() => {
+    let isMounted = true;
+    let pollTimer = null;
+    let pollCount = 0;
+    const MAX_POLLS = 20;
+
+    const fetchReadiness = async () => {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        navigate('/auth');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${baseUrl}/api/aura`, {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (!isMounted) return;
+
+        if (response.status === 401) {
+          localStorage.removeItem('token');
+          localStorage.removeItem('userName');
+          navigate('/auth');
+          return;
+        }
+
+        const contentType = response.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          return;
+        }
+
+        const data = await response.json();
+        if (!isMounted) return;
+
+        if (response.status === 404) {
+          setAuraStatus(data?.status === 'syncing' ? 'syncing' : 'needs_diary');
+          return;
+        }
+
+        if (!response.ok) {
+          // Graceful fallback: do not block diary or replica on transient errors
+          return;
+        }
+
+        if (data?.status === 'needs_diary') {
+          setAuraStatus('needs_diary');
+        } else if (data?.status === 'syncing') {
+          setAuraStatus('syncing');
+          if (pollCount < MAX_POLLS) {
+            pollCount += 1;
+            pollTimer = setTimeout(fetchReadiness, 3000);
+          }
+        } else {
+          setAuraStatus('ready');
+        }
+      } catch (err) {
+        // Graceful fallback on transient network errors
+        console.warn('Could not check Aura readiness:', err);
+      }
+    };
+
+    fetchReadiness();
+
+    return () => {
+      isMounted = false;
+      if (pollTimer) {
+        clearTimeout(pollTimer);
+      }
+    };
+  }, [baseUrl, navigate]);
+
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('userName');
     navigate('/');
   };
+
+  const isNeedsDiary = auraStatus === 'needs_diary';
+  const isSyncing = auraStatus === 'syncing';
+  const isDiaryFirst = isNeedsDiary || isSyncing;
+
+  const heroTitle = isNeedsDiary
+    ? userName
+      ? `Welcome to Engram, ${userName}`
+      : 'Welcome to Engram'
+    : isSyncing
+      ? userName
+        ? `Building your Aura, ${userName}`
+        : 'Building your Aura'
+      : userName
+        ? `Welcome back, ${userName}`
+        : 'Store Your Digital Self Online';
+
+  const heroSubtitle = isNeedsDiary
+    ? 'Write your first diary entry to build your personal Aura and unlock your AI Replica.'
+    : isSyncing
+      ? "We're analyzing your first diary entry to create your personal OCEAN profile. Your Replica will be ready in a moment."
+      : 'Select an environment below to chronicle your private reflections or engage in dialogue with your evolving AI companion.';
+
+  const diaryCard = (
+    <Link key="diary" to="/diary" className="workspace-card-link">
+      <div
+        className={`workspace-card${isNeedsDiary ? ' workspace-card--primary' : ''}`}
+        style={{ '--active-color': '#ffffff' }}
+      >
+        <PixelCanvasDOM
+          gap="14"
+          speed="14"
+          colors="#ffffff, #e4e4e7, #a1a1aa, #52525b"
+          noFocus={false}
+        />
+        <div className="card-inner">
+          <div className="card-top">
+            <span
+              className={`card-badge${isNeedsDiary ? ' card-badge--primary' : ''}`}
+            >
+              {isNeedsDiary
+                ? 'Step 1 · Start Here'
+                : isSyncing
+                  ? 'Step 1 · Entry Saved'
+                  : 'Daily Journal'}
+            </span>
+            {!isNeedsDiary && (
+              <span className="card-status-dot" title="Encrypted storage"></span>
+            )}
+          </div>
+
+          <div className="card-icon-container">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="36"
+              height="36"
+              fill="currentColor"
+              viewBox="0 0 256 256"
+              className="card-svg"
+            >
+              <path d="M208,24H72A32,32,0,0,0,40,56V224a8,8,0,0,0,8,8H192a8,8,0,0,0,0-16H56a16,16,0,0,1,16-16H208a8,8,0,0,0,8-8V32A8,8,0,0,0,208,24Zm-8,160H72a31.82,31.82,0,0,0-16,4.29V56A16,16,0,0,1,72,40H200Z" />
+            </svg>
+          </div>
+
+          <div className="card-body">
+            <h2 className="card-title">Diary</h2>
+            <p className="card-desc">
+              Record your thoughts, emotions, and life milestones. Every entry is
+              securely processed to fine-tune your cognitive model and preserve
+              your narrative.
+            </p>
+          </div>
+
+          <div className="card-footer">
+            {isNeedsDiary ? (
+              <span className="card-cta-pill">
+                <span>Write First Entry</span>
+                {ARROW_ICON}
+              </span>
+            ) : (
+              <>
+                <span className="card-action-text">Open Diary</span>
+                <span className="card-arrow">{ARROW_ICON}</span>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+
+  const replicaCard = (
+    <Link
+      key="replica"
+      to="/chat"
+      className={`workspace-card-link${isNeedsDiary ? ' workspace-card-link--locked' : ''}`}
+    >
+      <div
+        className={`workspace-card${isNeedsDiary ? ' workspace-card--locked' : isSyncing ? ' workspace-card--syncing' : ''}`}
+        style={{ '--active-color': '#ffffff' }}
+      >
+        {!isNeedsDiary && (
+          <PixelCanvasDOM
+            gap="14"
+            speed="14"
+            colors="#ffffff, #e4e4e7, #a1a1aa, #52525b"
+            noFocus={false}
+          />
+        )}
+        <div className="card-inner">
+          <div className="card-top">
+            <span
+              className={`card-badge${isNeedsDiary ? ' card-badge--locked' : isSyncing ? ' card-badge--syncing' : ''}`}
+            >
+              {isNeedsDiary
+                ? 'Step 2 · Unlocks after first entry'
+                : isSyncing
+                  ? 'Step 2 · Syncing Aura'
+                  : 'AI Companion'}
+            </span>
+            {isSyncing ? (
+              <span
+                className="card-status-dot card-status-dot--syncing"
+                title="Syncing your Aura profile"
+              ></span>
+            ) : !isNeedsDiary ? (
+              <span className="card-status-dot" title="Ready to converse"></span>
+            ) : null}
+          </div>
+
+          <div className="card-icon-container">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="36"
+              height="36"
+              fill="currentColor"
+              viewBox="0 0 256 256"
+              className="card-svg"
+            >
+              <path d="M180,146H158V110h22a34,34,0,1,0-34-34V98H110V76a34,34,0,1,0-34,34H98v36H76a34,34,0,1,0,34,34V158h36v22a34,34,0,1,0,34-34ZM158,76a22,22,0,1,1,22,22H158ZM54,76a22,22,0,0,1,44,0V98H76A22,22,0,0,1,54,76ZM98,180a22,22,0,1,1-22-22H98Zm12-70h36v36H110Zm70,92a22,22,0,0,1-22-22V158h22a22,22,0,0,1,0,44Z" />
+            </svg>
+          </div>
+
+          <div className="card-body">
+            <h2 className="card-title">Replica</h2>
+            <p className="card-desc">
+              {isNeedsDiary
+                ? 'Your AI replica learns from your reflections. Save one diary entry to create your personal OCEAN profile and begin chatting.'
+                : isSyncing
+                  ? 'Your first diary entry is being analyzed to build your personal OCEAN profile. Open Replica to watch progress and start chatting as soon as it finishes.'
+                  : 'Converse with your AI replica trained on your personal OCEAN profile. Test its memory of past reflections and witness your authentic digital voice.'}
+            </p>
+          </div>
+
+          <div className="card-footer">
+            {isNeedsDiary ? (
+              <span className="card-locked-status">
+                {LOCK_ICON}
+                <span>Unlocks after first diary entry</span>
+              </span>
+            ) : (
+              <>
+                <span className="card-action-text">
+                  {isSyncing ? 'Check Sync Progress' : 'Launch Replica'}
+                </span>
+                <span className="card-arrow">{ARROW_ICON}</span>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
 
   return (
     <div className="new-page-container">
@@ -369,132 +665,13 @@ const NewPage = () => {
       {/* Main Content Area */}
       <main className="new-page-content">
         <div className="hero-header">
-          <h1 className="hero-title">
-            {userName ? `Welcome back, ${userName}` : 'Store Your Digital Self Online'}
-          </h1>
-          <p className="hero-subtitle">
-            Select an environment below to chronicle your private reflections or
-            engage in dialogue with your evolving AI companion.
-          </p>
+          <h1 className="hero-title">{heroTitle}</h1>
+          <p className="hero-subtitle">{heroSubtitle}</p>
         </div>
 
         {/* The Hub Cards */}
         <div className="cards-grid">
-          {/* Card 1: Replica */}
-          <Link to="/chat" className="workspace-card-link">
-            <div className="workspace-card" style={{ '--active-color': '#ffffff' }}>
-              <PixelCanvasDOM
-                gap="14"
-                speed="14"
-                colors="#ffffff, #e4e4e7, #a1a1aa, #52525b"
-                noFocus={false}
-              />
-              <div className="card-inner">
-                <div className="card-top">
-                  <span className="card-badge">AI Companion</span>
-                  <span className="card-status-dot" title="Ready to converse"></span>
-                </div>
-
-                <div className="card-icon-container">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="36"
-                    height="36"
-                    fill="currentColor"
-                    viewBox="0 0 256 256"
-                    className="card-svg"
-                  >
-                    <path d="M180,146H158V110h22a34,34,0,1,0-34-34V98H110V76a34,34,0,1,0-34,34H98v36H76a34,34,0,1,0,34,34V158h36v22a34,34,0,1,0,34-34ZM158,76a22,22,0,1,1,22,22H158ZM54,76a22,22,0,0,1,44,0V98H76A22,22,0,0,1,54,76ZM98,180a22,22,0,1,1-22-22H98Zm12-70h36v36H110Zm70,92a22,22,0,0,1-22-22V158h22a22,22,0,0,1,0,44Z" />
-                  </svg>
-                </div>
-
-                <div className="card-body">
-                  <h2 className="card-title">Replica</h2>
-                  <p className="card-desc">
-                    Converse with your AI replica trained on your personal OCEAN
-                    profile. Test its memory of past reflections and witness your
-                    authentic digital voice.
-                  </p>
-                </div>
-
-                <div className="card-footer">
-                  <span className="card-action-text">Launch Replica</span>
-                  <span className="card-arrow">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M5 12h14M12 5l7 7-7 7" />
-                    </svg>
-                  </span>
-                </div>
-              </div>
-            </div>
-          </Link>
-
-          {/* Card 2: Diary */}
-          <Link to="/diary" className="workspace-card-link">
-            <div className="workspace-card" style={{ '--active-color': '#ffffff' }}>
-              <PixelCanvasDOM
-                gap="14"
-                speed="14"
-                colors="#ffffff, #e4e4e7, #a1a1aa, #52525b"
-                noFocus={false}
-              />
-              <div className="card-inner">
-                <div className="card-top">
-                  <span className="card-badge">Daily Journal</span>
-                  <span className="card-status-dot" title="Encrypted storage"></span>
-                </div>
-
-                <div className="card-icon-container">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="36"
-                    height="36"
-                    fill="currentColor"
-                    viewBox="0 0 256 256"
-                    className="card-svg"
-                  >
-                    <path d="M208,24H72A32,32,0,0,0,40,56V224a8,8,0,0,0,8,8H192a8,8,0,0,0,0-16H56a16,16,0,0,1,16-16H208a8,8,0,0,0,8-8V32A8,8,0,0,0,208,24Zm-8,160H72a31.82,31.82,0,0,0-16,4.29V56A16,16,0,0,1,72,40H200Z" />
-                  </svg>
-                </div>
-
-                <div className="card-body">
-                  <h2 className="card-title">Diary</h2>
-                  <p className="card-desc">
-                    Record your thoughts, emotions, and life milestones. Every
-                    entry is securely processed to fine-tune your cognitive model
-                    and preserve your narrative.
-                  </p>
-                </div>
-
-                <div className="card-footer">
-                  <span className="card-action-text">Open Diary</span>
-                  <span className="card-arrow">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M5 12h14M12 5l7 7-7 7" />
-                    </svg>
-                  </span>
-                </div>
-              </div>
-            </div>
-          </Link>
+          {isDiaryFirst ? [diaryCard, replicaCard] : [replicaCard, diaryCard]}
         </div>
       </main>
     </div>

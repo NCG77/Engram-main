@@ -146,15 +146,15 @@
   max-width: 1040px;
   width: 100%;
   margin: 0 auto;
-  padding: 3.5rem 1.5rem 4rem;
+  padding: 2.5rem 1.5rem 3rem;
   z-index: 2;
 }
 
 /* Hero Header */
 .hero-header {
   text-align: center;
-  max-width: 640px;
-  margin-bottom: 3.5rem;
+  max-width: 760px;
+  margin-bottom: 2.75rem;
 }
 
 .workspace-badge {
@@ -359,6 +359,126 @@
 .workspace-card:hover .card-arrow {
   color: #ffffff;
   transform: translateX(4px);
+}
+
+/* Readiness-Aware Onboarding Variants */
+.workspace-card--primary {
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow:
+    0 12px 32px -10px rgba(0, 0, 0, 0.7),
+    0 0 40px -15px rgba(255, 255, 255, 0.14);
+}
+
+.workspace-card--primary:hover {
+  border-color: rgba(255, 255, 255, 0.65);
+  box-shadow:
+    0 24px 48px -12px rgba(0, 0, 0, 0.85),
+    0 0 45px -12px rgba(255, 255, 255, 0.2);
+}
+
+.workspace-card--locked {
+  background-color: rgba(16, 16, 20, 0.7);
+  border-color: rgba(255, 255, 255, 0.08);
+  opacity: 0.68;
+  box-shadow: none;
+}
+
+.workspace-card--locked:hover {
+  background-color: rgba(16, 16, 20, 0.82);
+  border-color: rgba(255, 255, 255, 0.16);
+  transform: none;
+  box-shadow: none;
+}
+
+.workspace-card--locked .card-icon-container {
+  background-color: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+.workspace-card--locked:hover .card-icon-container {
+  transform: none;
+  background-color: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.workspace-card--locked .card-svg {
+  color: #a1a1aa;
+}
+
+.workspace-card--locked .card-title {
+  color: #e4e4e7;
+}
+
+.card-badge--primary {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.card-badge--locked {
+  color: #a1a1aa;
+  background-color: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.card-badge--syncing {
+  color: #e4e4e7;
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.card-status-dot--syncing {
+  background-color: #e4e4e7;
+  animation: np-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes np-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
+  }
+}
+
+.card-cta-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.35rem;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  color: #09090b;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.workspace-card--primary:hover .card-cta-pill {
+  background-color: #e4e4e7;
+}
+
+.workspace-card--primary:hover .card-cta-pill svg {
+  transform: translateX(3px);
+}
+
+.card-cta-pill svg {
+  transition: transform 0.2s ease;
+}
+
+.card-locked-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #71717a;
+  padding: 0.45rem 0;
 }
 
 /* Trust / Status Indicator Bar */
