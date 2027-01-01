@@ -65,6 +65,9 @@ const ResetPassword = () => {
     <div className="auth-page-wrapper">
       <div className="auth-container auth-simple">
         <div className="panel auth-form-pane">
+          <Link to="/" className="auth-back-link">
+            ← Back to Engram
+          </Link>
           <form onSubmit={handleSubmit}>
             {message && <div className={`message-box ${messageType}`}>{message}</div>}
             <h1 className="auth-title">Set a new password</h1>

@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import "./styles.css";
 
 const Auth = () => {
-  const [signIn, toggle] = useState(true);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const signIn = searchParams.get("mode")?.toLowerCase() !== "signup";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -12,6 +13,10 @@ const Auth = () => {
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [isSigningUp, setIsSigningUp] = useState(false);
   const navigate = useNavigate();
+
+  const setMode = (nextSignIn) => {
+    setSearchParams({ mode: nextSignIn ? "signin" : "signup" }, { replace: true });
+  };
 
   const clearMessage = () => {
     setMessage("");
@@ -44,7 +49,7 @@ const Auth = () => {
       if (res.ok) {
         setMessage("Registration successful! Please sign in.");
         setMessageType("success");
-        toggle(true);
+        setMode(true);
         setName("");
         setEmail("");
         setPassword("");
@@ -105,6 +110,9 @@ const Auth = () => {
     <div className="auth-page-wrapper">
       <div className="auth-container">
         <div className={`panel sign-up-container ${!signIn ? "active" : ""}`}>
+          <Link to="/" className="auth-back-link">
+            ← Back to Engram
+          </Link>
           <form onSubmit={handleSignUp}>
             {message && <div className={`message-box ${messageType}`}>{message}</div>}
             <h1 className="auth-title">Create Account</h1>
@@ -145,7 +153,7 @@ const Auth = () => {
               <p>Already have an account?</p>
               <button
                 type="button"
-                onClick={() => { clearMessage(); toggle(true); }}
+                onClick={() => { clearMessage(); setMode(true); }}
                 className="toggle-link"
               >
                 Sign In
@@ -155,6 +163,9 @@ const Auth = () => {
         </div>
 
         <div className={`panel sign-in-container ${signIn ? "active" : ""}`}>
+          <Link to="/" className="auth-back-link">
+            ← Back to Engram
+          </Link>
           <form onSubmit={handleSignIn}>
             {message && <div className={`message-box ${messageType}`}>{message}</div>}
             <h1 className="auth-title">Sign In</h1>
@@ -190,7 +201,7 @@ const Auth = () => {
               <p>Don't have an account?</p>
               <button
                 type="button"
-                onClick={() => { clearMessage(); toggle(false); }}
+                onClick={() => { clearMessage(); setMode(false); }}
                 className="toggle-link"
               >
                 Sign Up
@@ -202,22 +213,22 @@ const Auth = () => {
         <div className={`overlay-container ${!signIn ? "right-panel-active" : ""}`}>
           <div className="overlay">
             <div className="overlay-panel overlay-left">
-              <h1 className="overlay-title">Hello!</h1>
-              <p>Enter your details and start your journey with Engram</p>
+              <h1 className="overlay-title">Welcome Back</h1>
+              <p>Access your Engram account and continue your journey</p>
               <button
                 className="auth-btn ghost"
-                onClick={() => { clearMessage(); toggle(true); }}
+                onClick={() => { clearMessage(); setMode(true); }}
               >
                 Sign In
               </button>
             </div>
 
             <div className="overlay-panel overlay-right">
-              <h1 className="overlay-title">Welcome Back</h1>
-              <p>Access your Engram account and continue your journey</p>
+              <h1 className="overlay-title">New to Engram?</h1>
+              <p>Create your account and start preserving your thoughts.</p>
               <button
                 className="auth-btn ghost"
-                onClick={() => { clearMessage(); toggle(false); }}
+                onClick={() => { clearMessage(); setMode(false); }}
               >
                 Sign Up
               </button>
