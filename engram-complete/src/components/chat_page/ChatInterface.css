@@ -269,6 +269,7 @@
   font-size: 0.8rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .twin-quality-btn:hover,
@@ -399,27 +400,34 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.top-bar-left,
+.top-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 1 80px;
+}
+
 .top-bar-right {
   display: flex;
   align-items: center;
-  gap: 20px;
-  flex: 1;
+  gap: 10px;
+  flex: 0 0 auto;
 }
 .diary-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px; /* Perfectly spaces the icon and text */
+  gap: 6px;
   background-color: transparent;
   border: 1px solid var(--border-strong);
   color: var(--text-primary);
   cursor: pointer;
-  padding: 6px 14px;
-  border-radius: 20px; /* Pill shape makes it look sleeker */
-  font-size: 0.85rem;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
   font-weight: 500;
   transition: all 0.2s ease;
+  white-space: nowrap;
 }
 
 .diary-btn:hover {
@@ -489,7 +497,7 @@
 }
 
 .messages-end {
-  height: 150px;
+  height: 170px;
   width: 100%;
   flex-shrink: 0;
   pointer-events: none;
@@ -594,17 +602,13 @@
 }
 
 .message-actions {
-  position: absolute;
-  top: 12px;
-  right: 12px;
   display: flex;
-  gap: 8px;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
-.message-card:hover .message-actions {
-  opacity: 1;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .action-icon {
@@ -612,13 +616,21 @@
   border: none;
   color: var(--text-muted);
   cursor: pointer;
-  padding: 4px;
-  border-radius: 4px;
+  padding: 5px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .action-icon:hover {
   color: var(--text-primary);
-  background-color: rgba(255, 255, 255, 0.05);
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.light .action-icon:hover {
+  background-color: rgba(0, 0, 0, 0.06);
 }
 
 /* Thinking Indicator */
@@ -803,7 +815,15 @@
   }
 
   .top-bar {
-    padding: 0 16px;
+    padding: 0 12px;
+  }
+
+  .top-bar-left {
+    flex: 0 0 auto;
+  }
+
+  .top-bar-right {
+    gap: 8px;
   }
 
   .chat-messages {
@@ -901,5 +921,646 @@
   }
   .chat-back-btn {
     padding: 6px 8px;
+  }
+}
+
+/* ==================================================
+   OCEAN PROFILE DRAWER & TRAIT RATING
+   ================================================== */
+.profile-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.profile-toggle-btn:hover {
+  background-color: var(--bg-card);
+  border-color: var(--text-muted);
+}
+
+.profile-toggle-btn.active {
+  border-color: rgba(94, 234, 212, 0.55);
+  background-color: rgba(45, 94, 86, 0.28);
+  color: #5eead4;
+}
+
+.light .profile-toggle-btn.active {
+  border-color: rgba(15, 118, 110, 0.45);
+  background-color: rgba(15, 118, 110, 0.1);
+  color: #0f766e;
+}
+
+/* Unrated Personality match in Twin Quality dropdown */
+.quality-metric-head .muted {
+  color: var(--text-muted);
+}
+
+.quality-bar-fill.muted {
+  background: var(--border-strong);
+}
+
+.accuracy-empty-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.accuracy-unrated-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.accuracy-unrated-hint {
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.accuracy-unrated-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.accuracy-inline-action {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  cursor: pointer;
+  align-self: flex-start;
+  transition: all 0.15s ease;
+}
+
+.accuracy-inline-action:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.accuracy-inline-action.primary {
+  border-color: rgba(94, 234, 212, 0.45);
+  background-color: rgba(45, 94, 86, 0.22);
+  color: #5eead4;
+}
+
+.light .accuracy-inline-action.primary {
+  border-color: rgba(15, 118, 110, 0.4);
+  background-color: rgba(15, 118, 110, 0.08);
+  color: #0f766e;
+}
+
+/* Welcome Five-Trait Overview Bar */
+.ocean-overview-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 12px 16px;
+  cursor: pointer;
+  max-width: 680px;
+  width: 100%;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.ocean-overview-bar:hover {
+  border-color: var(--border-strong);
+}
+
+.ocean-overview-traits {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ocean-overview-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--bg-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.76rem;
+  color: var(--text-primary);
+}
+
+.ocean-overview-short {
+  font-weight: 700;
+  color: #5eead4;
+}
+
+.light .ocean-overview-short {
+  color: #0f766e;
+}
+
+.ocean-overview-name {
+  color: var(--text-secondary);
+}
+
+.ocean-overview-score {
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ocean-overview-cta {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: #5eead4;
+}
+
+.light .ocean-overview-cta {
+  color: #0f766e;
+}
+
+/* Right Collapsible OCEAN Profile Drawer */
+.profile-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 95;
+}
+
+.ocean-drawer {
+  width: 0;
+  overflow: hidden;
+  background-color: var(--bg-card);
+  border-left: 0 solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  transition: width 0.22s ease, transform 0.22s ease;
+  z-index: 100;
+}
+
+.ocean-drawer.open {
+  width: 340px;
+  border-left-width: 1px;
+}
+
+.ocean-drawer-header {
+  height: 60px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.ocean-drawer-header h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.ocean-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 300px;
+}
+
+.ocean-traits-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ocean-trait-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ocean-trait-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ocean-trait-name {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ocean-trait-score {
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ocean-trait-score.muted {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.ocean-trait-bar-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background-color: var(--bg-main);
+  overflow: hidden;
+}
+
+.ocean-trait-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.ocean-trait-bar-fill.good {
+  background-color: #2dd4bf;
+}
+
+.ocean-trait-bar-fill.ok {
+  background-color: #f59e0b;
+}
+
+.ocean-trait-bar-fill.low {
+  background-color: #ef4444;
+}
+
+.ocean-trait-bar-fill.muted {
+  background-color: transparent;
+}
+
+.light .ocean-trait-bar-fill.good {
+  background-color: #0f766e;
+}
+
+.light .ocean-trait-bar-fill.ok {
+  background-color: #d97706;
+}
+
+.light .ocean-trait-bar-fill.low {
+  background-color: #dc2626;
+}
+
+.ocean-trait-desc {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.ocean-voice-section {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ocean-voice-section h3 {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ocean-voice-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ocean-voice-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ocean-voice-desc {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+/* Rate Traits Action Pill */
+.rate-traits-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background-color: transparent;
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.rate-traits-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.light .rate-traits-btn:hover {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+
+.rate-traits-btn.open,
+.rate-traits-btn.saved {
+  border-color: rgba(94, 234, 212, 0.45);
+  background-color: rgba(45, 94, 86, 0.22);
+  color: #5eead4;
+}
+
+.light .rate-traits-btn.open,
+.light .rate-traits-btn.saved {
+  border-color: rgba(15, 118, 110, 0.4);
+  background-color: rgba(15, 118, 110, 0.08);
+  color: #0f766e;
+}
+
+/* Inline Trait Rating Card */
+.trait-rating-card {
+  margin-top: 12px;
+  background-color: var(--bg-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.trait-rating-header h4 {
+  margin: 0 0 4px 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.trait-rating-note {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.trait-rating-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.trait-rating-row {
+  display: grid;
+  grid-template-columns: minmax(125px, 1.3fr) minmax(110px, 2fr) 28px;
+  align-items: center;
+  gap: 12px;
+}
+
+.trait-rating-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.trait-rating-row.selected .trait-rating-label {
+  color: var(--text-primary);
+}
+
+.trait-rating-check {
+  accent-color: #2dd4bf;
+  cursor: pointer;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+
+.light .trait-rating-check {
+  accent-color: #0f766e;
+}
+
+.trait-rating-slider-wrap {
+  display: flex;
+  align-items: center;
+}
+
+.trait-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  outline: none;
+  cursor: pointer;
+}
+
+.trait-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--text-muted);
+  border: 2px solid var(--bg-main);
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.trait-slider.active::-webkit-slider-thumb {
+  background: #5eead4;
+}
+
+.light .trait-slider.active::-webkit-slider-thumb {
+  background: #0f766e;
+}
+
+.trait-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--text-muted);
+  border: 2px solid var(--bg-main);
+  cursor: pointer;
+}
+
+.trait-slider.active::-moz-range-thumb {
+  background: #5eead4;
+}
+
+.light .trait-slider.active::-moz-range-thumb {
+  background: #0f766e;
+}
+
+.trait-rating-value {
+  text-align: right;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.trait-rating-row.selected .trait-rating-value {
+  color: var(--text-primary);
+}
+
+.trait-rating-error {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background-color: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.light .trait-rating-error {
+  background-color: rgba(220, 38, 38, 0.08);
+  border-color: rgba(220, 38, 38, 0.3);
+  color: #b91c1c;
+}
+
+.trait-rating-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.trait-rating-count {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.trait-rating-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.trait-rating-cancel {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.trait-rating-cancel:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.trait-rating-save {
+  background-color: rgba(45, 94, 86, 0.35);
+  border: 1px solid rgba(94, 234, 212, 0.45);
+  color: #5eead4;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.trait-rating-save:hover:not(:disabled) {
+  background-color: rgba(45, 94, 86, 0.55);
+}
+
+.light .trait-rating-save {
+  background-color: rgba(15, 118, 110, 0.12);
+  border-color: rgba(15, 118, 110, 0.45);
+  color: #0f766e;
+}
+
+.light .trait-rating-save:hover:not(:disabled) {
+  background-color: rgba(15, 118, 110, 0.2);
+}
+
+.trait-rating-save:disabled,
+.trait-rating-cancel:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Mobile & Tablet Overlay for OCEAN Drawer */
+@media (max-width: 1024px) {
+  .ocean-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    height: 100%;
+    width: 340px;
+    max-width: 90vw;
+    border-left: 1px solid var(--border-subtle);
+    transform: translateX(100%);
+  }
+
+  .ocean-drawer.open {
+    width: 340px;
+    max-width: 90vw;
+    transform: translateX(0);
+    box-shadow: -6px 0 24px rgba(0, 0, 0, 0.4);
+  }
+
+  .ocean-drawer-body {
+    min-width: 0;
+  }
+
+  .profile-overlay.visible {
+    display: block;
+  }
+}
+
+@media (max-width: 480px) {
+  .profile-toggle-btn {
+    padding: 6px 9px;
+    font-size: 0.75rem;
+  }
+
+  .trait-rating-row {
+    grid-template-columns: 118px 1fr 24px;
+    gap: 8px;
+  }
+
+  .trait-rating-label {
+    font-size: 0.75rem;
   }
 }

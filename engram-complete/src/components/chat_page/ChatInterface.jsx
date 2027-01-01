@@ -2,6 +2,54 @@ import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./ChatInterface.css";
 
+const OCEAN_TRAITS = [
+  { key: "openness", auraKey: "Openness", label: "Openness", short: "O" },
+  {
+    key: "conscientiousness",
+    auraKey: "Conscientiousness",
+    label: "Conscientiousness",
+    short: "C",
+  },
+  {
+    key: "extraversion",
+    auraKey: "Extraversion",
+    label: "Extraversion",
+    short: "E",
+  },
+  {
+    key: "agreeableness",
+    auraKey: "Agreeableness",
+    label: "Agreeableness",
+    short: "A",
+  },
+  {
+    key: "neuroticism",
+    auraKey: "Neuroticism",
+    label: "Neuroticism",
+    short: "N",
+  },
+];
+
+const VOICE_CONTEXT_FIELDS = [
+  { auraKey: "Relations", label: "Relations" },
+  { auraKey: "Other", label: "Other" },
+  { auraKey: "Style", label: "Style" },
+];
+
+function getTraitDescription(field) {
+  if (!field) return "";
+  if (typeof field === "string") return field.trim();
+  if (typeof field.Description === "string") return field.Description.trim();
+  return "";
+}
+
+function hasScoreValue(value, explicitlyRated = false) {
+  if (value === null || value === undefined) return false;
+  const n = Number(value);
+  if (Number.isNaN(n)) return false;
+  return n > 0 || explicitlyRated;
+}
+
 const QUALITY_METRICS = [
   {
     key: "humanFidelity",
@@ -40,13 +88,23 @@ function qualityTone(value) {
   return "low";
 }
 
-function AccuracyBreakdown({ accuracy }) {
+function AccuracyBreakdown({
+  accuracy,
+  hasSubmittedTraitRating,
+  onOpenProfile,
+  onRateLatestReply,
+  canRateReply,
+}) {
   const breakdown = accuracy?.breakdown || {};
   const samples = accuracy?.sampleCounts || {};
   const reviews = Number(samples.reviews) || 0;
   const turns = Number(samples.turns) || 0;
   const overall = Number(accuracy?.overallScore) || 0;
   const hasSignal = reviews > 0 || turns > 0;
+  const hasFidelityScore = hasScoreValue(
+    breakdown.humanFidelity,
+    hasSubmittedTraitRating,
+  );
 
   return (
     <div className="accuracy-breakdown">
@@ -57,26 +115,73 @@ function AccuracyBreakdown({ accuracy }) {
         <span className="accuracy-overall-label">twin quality</span>
       </div>
       {!hasSignal ? (
-        <p className="accuracy-empty">
-          Chat a bit and rate replies. Quality shows up after the first answer.
-        </p>
+        <div className="accuracy-empty-wrap">
+          <p className="accuracy-empty">
+            Chat a bit and rate replies. Quality shows up after the first answer.
+          </p>
+          {onOpenProfile && (
+            <button
+              type="button"
+              className="accuracy-inline-action"
+              onClick={onOpenProfile}
+            >
+              View OCEAN profile
+            </button>
+          )}
+        </div>
       ) : (
         <>
           {QUALITY_METRICS.map((metric) => {
+            const isUnratedFidelity =
+              metric.key === "humanFidelity" && !hasFidelityScore;
             const score = Number(breakdown[metric.key]);
-            const width = Number.isNaN(score) ? 0 : Math.max(0, Math.min(100, score));
+            const width =
+              isUnratedFidelity || Number.isNaN(score)
+                ? 0
+                : Math.max(0, Math.min(100, score));
+            const tone = isUnratedFidelity ? "muted" : qualityTone(score);
+
             return (
               <div key={metric.key} className="quality-metric" title={metric.hint}>
                 <div className="quality-metric-head">
                   <span>{metric.label}</span>
-                  <span className={qualityTone(score)}>{formatScore(score)}</span>
+                  <span className={tone}>
+                    {isUnratedFidelity ? "Unrated" : formatScore(score)}
+                  </span>
                 </div>
                 <div className="quality-bar-track">
                   <div
-                    className={`quality-bar-fill ${qualityTone(score)}`}
+                    className={`quality-bar-fill ${tone}`}
                     style={{ width: `${width}%` }}
                   />
                 </div>
+                {isUnratedFidelity && (
+                  <div className="accuracy-unrated-actions">
+                    <span className="accuracy-unrated-hint">
+                      Rate OCEAN traits on a reply to unlock this score.
+                    </span>
+                    <div className="accuracy-unrated-btns">
+                      {onOpenProfile && (
+                        <button
+                          type="button"
+                          className="accuracy-inline-action"
+                          onClick={onOpenProfile}
+                        >
+                          OCEAN profile
+                        </button>
+                      )}
+                      {canRateReply && onRateLatestReply && (
+                        <button
+                          type="button"
+                          className="accuracy-inline-action primary"
+                          onClick={onRateLatestReply}
+                        >
+                          Rate a reply
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -88,6 +193,218 @@ function AccuracyBreakdown({ accuracy }) {
           </p>
         </>
       )}
+    </div>
+  );
+}
+
+function OceanProfileDrawer({
+  isOpen,
+  onClose,
+  personality,
+  accuracy,
+  submittedTraits,
+}) {
+  const breakdown = accuracy?.breakdown || {};
+
+  return (
+    <>
+      <div
+        className={`profile-overlay ${isOpen ? "visible" : ""}`}
+        onClick={onClose}
+        aria-hidden={!isOpen}
+      />
+      <aside
+        className={`ocean-drawer ${isOpen ? "open" : ""}`}
+        aria-label="OCEAN Profile"
+        aria-hidden={!isOpen}
+      >
+        <div className="ocean-drawer-header">
+          <h2>OCEAN Profile</h2>
+          <button
+            type="button"
+            className="icon-btn ocean-drawer-close"
+            onClick={onClose}
+            aria-label="Close OCEAN Profile"
+            title="Close OCEAN Profile"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="ocean-drawer-body">
+          <div className="ocean-traits-list">
+            {OCEAN_TRAITS.map((trait) => {
+              const rawScore = breakdown[trait.key];
+              const isRated = hasScoreValue(
+                rawScore,
+                Boolean(submittedTraits?.[trait.key]),
+              );
+              const numericScore = isRated ? Number(rawScore) : 0;
+              const width = isRated
+                ? Math.max(0, Math.min(100, numericScore))
+                : 0;
+              const tone = isRated ? qualityTone(numericScore) : "muted";
+              const description =
+                getTraitDescription(personality?.[trait.auraKey]) ||
+                "No description extracted yet.";
+
+              return (
+                <div key={trait.key} className="ocean-trait-item">
+                  <div className="ocean-trait-head">
+                    <span className="ocean-trait-name">{trait.label}</span>
+                    <span className={`ocean-trait-score ${tone}`}>
+                      {isRated ? `${Math.round(numericScore)}%` : "Unrated"}
+                    </span>
+                  </div>
+                  <div className="ocean-trait-bar-track">
+                    <div
+                      className={`ocean-trait-bar-fill ${tone}`}
+                      style={{ width: `${width}%` }}
+                    />
+                  </div>
+                  <p className="ocean-trait-desc">{description}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="ocean-voice-section">
+            <h3>Voice &amp; Context</h3>
+            {VOICE_CONTEXT_FIELDS.map((field) => {
+              const description =
+                getTraitDescription(personality?.[field.auraKey]) ||
+                "No details extracted yet.";
+              return (
+                <div key={field.auraKey} className="ocean-voice-item">
+                  <span className="ocean-voice-label">{field.label}</span>
+                  <p className="ocean-voice-desc">{description}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+function TraitRatingCard({
+  messageIndex,
+  draftRatings,
+  onChangeTrait,
+  onToggleTrait,
+  onCancel,
+  onSave,
+  saving,
+  error,
+}) {
+  const selectedCount = OCEAN_TRAITS.filter(
+    (trait) => draftRatings[trait.key] !== undefined && draftRatings[trait.key] !== null,
+  ).length;
+
+  return (
+    <div
+      className="trait-rating-card"
+      role="region"
+      aria-label="Rate OCEAN trait match"
+    >
+      <div className="trait-rating-header">
+        <h4>Rate how well the twin matched your traits (0-10)</h4>
+        <p className="trait-rating-note">
+          0 = did not match, 10 = spot-on match (not trait intensity). Rate any
+          or all traits.
+        </p>
+      </div>
+
+      <div className="trait-rating-list">
+        {OCEAN_TRAITS.map((trait) => {
+          const value = draftRatings[trait.key];
+          const isSelected = value !== undefined && value !== null;
+          const sliderId = `trait-slider-${messageIndex}-${trait.key}`;
+
+          return (
+            <div
+              key={trait.key}
+              className={`trait-rating-row ${isSelected ? "selected" : "unselected"}`}
+            >
+              <label className="trait-rating-label" htmlFor={sliderId}>
+                <input
+                  type="checkbox"
+                  className="trait-rating-check"
+                  checked={isSelected}
+                  onChange={() => onToggleTrait(trait.key)}
+                  aria-label={`Include ${trait.label} rating`}
+                />
+                <span>{trait.label}</span>
+              </label>
+
+              <div className="trait-rating-slider-wrap">
+                <input
+                  id={sliderId}
+                  type="range"
+                  min="0"
+                  max="10"
+                  step="1"
+                  className={`trait-slider ${isSelected ? "active" : ""}`}
+                  value={isSelected ? value : 5}
+                  onChange={(e) =>
+                    onChangeTrait(trait.key, Number(e.target.value))
+                  }
+                  aria-label={`${trait.label} twin match rating from 0 to 10`}
+                />
+              </div>
+
+              <span className="trait-rating-value">
+                {isSelected ? value : "—"}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {error && (
+        <div className="trait-rating-error" role="alert">
+          {error}
+        </div>
+      )}
+
+      <div className="trait-rating-footer">
+        <span className="trait-rating-count">
+          {selectedCount === 0
+            ? "Adjust any slider to rate"
+            : `${selectedCount} of 5 ${selectedCount === 1 ? "trait" : "traits"} selected`}
+        </span>
+        <div className="trait-rating-actions">
+          <button
+            type="button"
+            className="trait-rating-cancel"
+            onClick={onCancel}
+            disabled={saving}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="trait-rating-save"
+            onClick={onSave}
+            disabled={saving || selectedCount === 0}
+          >
+            {saving ? "Saving..." : "Save ratings"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -116,6 +433,12 @@ const ChatInterface = () => {
   const [copiedIndex, setCopiedIndex] = useState(null);
   const [accuracy, setAccuracy] = useState({ overallScore: 0 });
   const [showAccuracy, setShowAccuracy] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [openRatingIndex, setOpenRatingIndex] = useState(null);
+  const [draftRatings, setDraftRatings] = useState({});
+  const [submittingRating, setSubmittingRating] = useState(false);
+  const [ratingError, setRatingError] = useState(null);
+  const [submittedTraits, setSubmittedTraits] = useState({});
 
   const messagesEndRef = useRef(null);
   const navigate = useNavigate();
@@ -236,6 +559,12 @@ const ChatInterface = () => {
   useEffect(() => {
     scrollToBottom();
   }, [messages, loading]);
+
+  useEffect(() => {
+    if (openRatingIndex !== null) {
+      scrollToBottom();
+    }
+  }, [openRatingIndex]);
 
   useEffect(() => {
     document.body.setAttribute("data-theme", isDarkMode ? "dark" : "light");
@@ -410,6 +739,140 @@ const ChatInterface = () => {
     }
   };
 
+  const toggleTraitRatingCard = (index) => {
+    if (openRatingIndex === index) {
+      setOpenRatingIndex(null);
+      setRatingError(null);
+      return;
+    }
+    const existing = messages[index]?.ratedTraits || {};
+    setDraftRatings({ ...existing });
+    setRatingError(null);
+    setOpenRatingIndex(index);
+  };
+
+  const handleTraitSliderChange = (traitKey, value) => {
+    setDraftRatings((prev) => ({
+      ...prev,
+      [traitKey]: value,
+    }));
+    if (ratingError) setRatingError(null);
+  };
+
+  const handleTraitToggle = (traitKey) => {
+    setDraftRatings((prev) => {
+      const next = { ...prev };
+      if (next[traitKey] !== undefined && next[traitKey] !== null) {
+        delete next[traitKey];
+      } else {
+        next[traitKey] = 5;
+      }
+      return next;
+    });
+    if (ratingError) setRatingError(null);
+  };
+
+  const submitTraitRatings = async (index) => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      setRatingError("You must be logged in to submit trait ratings.");
+      return;
+    }
+
+    const ratingsPayload = {};
+    for (const trait of OCEAN_TRAITS) {
+      const val = draftRatings[trait.key];
+      if (val !== undefined && val !== null) {
+        ratingsPayload[trait.key] = Number(val);
+      }
+    }
+
+    if (!Object.keys(ratingsPayload).length) {
+      setRatingError("Adjust at least one OCEAN trait slider before saving.");
+      return;
+    }
+
+    setSubmittingRating(true);
+    setRatingError(null);
+
+    try {
+      const response = await fetch(`${baseUrl}/api/reviews`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ratings: ratingsPayload,
+          sessionId: activeSessionId,
+        }),
+      });
+
+      let data = null;
+      try {
+        data = await response.json();
+      } catch (e) {
+        data = null;
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          data?.error || "Could not save trait ratings. Please try again.",
+        );
+      }
+
+      if (data?.accuracy && typeof data.accuracy.overallScore === "number") {
+        setAccuracy(data.accuracy);
+      }
+
+      setSubmittedTraits((prev) => {
+        const next = { ...prev };
+        Object.keys(ratingsPayload).forEach((k) => {
+          next[k] = true;
+        });
+        return next;
+      });
+
+      setMessages((prev) =>
+        prev.map((message, i) =>
+          i === index
+            ? {
+                ...message,
+                ratedTraits: {
+                  ...(message.ratedTraits || {}),
+                  ...ratingsPayload,
+                },
+              }
+            : message,
+        ),
+      );
+
+      setOpenRatingIndex(null);
+      setDraftRatings({});
+      setRatingError(null);
+    } catch (err) {
+      console.error("Failed to save trait ratings:", err);
+      setRatingError(
+        err.message || "Could not save trait ratings. Please try again.",
+      );
+    } finally {
+      setSubmittingRating(false);
+    }
+  };
+
+  const openLatestAssistantRating = () => {
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      if (messages[i]?.role === "assistant") {
+        const existing = messages[i]?.ratedTraits || {};
+        setDraftRatings({ ...existing });
+        setRatingError(null);
+        setOpenRatingIndex(i);
+        setShowAccuracy(false);
+        return;
+      }
+    }
+  };
+
   // SESSION MANAGEMENT
   const startNewConversation = () => {
     setMessages([]);
@@ -419,6 +882,9 @@ const ChatInterface = () => {
     setCopiedIndex(null);
     setIsSidebarOpen(false);
     setActiveSessionId(null);
+    setOpenRatingIndex(null);
+    setDraftRatings({});
+    setRatingError(null);
   };
 
   const loadConversation = (sessionToLoad) => {
@@ -426,6 +892,9 @@ const ChatInterface = () => {
     setActiveSessionId(sessionToLoad._id);
     setShowWelcome(false);
     setIsSidebarOpen(false);
+    setOpenRatingIndex(null);
+    setDraftRatings({});
+    setRatingError(null);
   };
 
   const deleteConversation = async (e, sessionId) => {
@@ -686,10 +1155,30 @@ const ChatInterface = () => {
               </button>
               {showAccuracy && (
                 <div className="twin-quality-panel">
-                  <AccuracyBreakdown accuracy={accuracy} />
+                  <AccuracyBreakdown
+                    accuracy={accuracy}
+                    hasSubmittedTraitRating={
+                      Object.keys(submittedTraits).length > 0
+                    }
+                    onOpenProfile={() => {
+                      setShowAccuracy(false);
+                      setIsProfileOpen(true);
+                    }}
+                    canRateReply={messages.some((m) => m.role === "assistant")}
+                    onRateLatestReply={openLatestAssistantRating}
+                  />
                 </div>
               )}
             </div>
+            <button
+              type="button"
+              className={`profile-toggle-btn ${isProfileOpen ? "active" : ""}`}
+              onClick={() => setIsProfileOpen((open) => !open)}
+              aria-expanded={isProfileOpen}
+              title="Inspect your full OCEAN personality profile"
+            >
+              <span>Profile</span>
+            </button>
             <button
               className="diary-btn"
               onClick={() => navigate("/diary")}
@@ -758,23 +1247,42 @@ const ChatInterface = () => {
                 <p className="welcome-subtitle">
                   Your personalized minimal AI companion
                 </p>
-                <div className="trait-chips">
-                  <span className="chip">
-                    O: {personality.Openness?.Description?.substring(0, 10)}...
+                <button
+                  type="button"
+                  className="ocean-overview-bar"
+                  onClick={() => setIsProfileOpen(true)}
+                  aria-label="Open full OCEAN Profile"
+                >
+                  <div className="ocean-overview-traits">
+                    {OCEAN_TRAITS.map((trait) => {
+                      const rawScore = accuracy?.breakdown?.[trait.key];
+                      const isRated = hasScoreValue(
+                        rawScore,
+                        Boolean(submittedTraits[trait.key]),
+                      );
+                      return (
+                        <span key={trait.key} className="ocean-overview-pill">
+                          <span className="ocean-overview-short">
+                            {trait.short}
+                          </span>
+                          <span className="ocean-overview-name">
+                            {trait.label}
+                          </span>
+                          {isRated && (
+                            <span
+                              className={`ocean-overview-score ${qualityTone(rawScore)}`}
+                            >
+                              {Math.round(Number(rawScore))}%
+                            </span>
+                          )}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  <span className="ocean-overview-cta">
+                    View full OCEAN profile →
                   </span>
-                  <span className="chip">
-                    C:{" "}
-                    {personality.Conscientiousness?.Description?.substring(
-                      0,
-                      10,
-                    )}
-                    ...
-                  </span>
-                  <span className="chip">
-                    E: {personality.Extraversion?.Description?.substring(0, 10)}
-                    ...
-                  </span>
-                </div>
+                </button>
               </div>
             )}
 
@@ -817,51 +1325,57 @@ const ChatInterface = () => {
                   )}
 
                   {message.role === "assistant" && (
-                    <div className="message-actions">
-                      <button
-                        className={`action-icon ${message.ratedLikeness >= 7 ? "active-up" : ""}`}
-                        title="This sounded like me"
-                        onClick={() => rateLikeness(9, index)}
-                      >
-                        <svg
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
+                    <>
+                      <div className="message-actions">
+                        <button
+                          type="button"
+                          className={`action-icon ${message.ratedLikeness >= 7 ? "active-up" : ""}`}
+                          title="This sounded like me"
+                          aria-label="This sounded like me"
+                          onClick={() => rateLikeness(9, index)}
                         >
-                          <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"></path>
-                          <path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
-                        </svg>
-                      </button>
-                      <button
-                        className={`action-icon ${message.ratedLikeness != null && message.ratedLikeness <= 4 ? "active-down" : ""}`}
-                        title="This did not sound like me"
-                        onClick={() => rateLikeness(2, index)}
-                      >
-                        <svg
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
+                          <svg
+                            width="15"
+                            height="15"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"></path>
+                            <path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
+                          className={`action-icon ${message.ratedLikeness != null && message.ratedLikeness <= 4 ? "active-down" : ""}`}
+                          title="This did not sound like me"
+                          aria-label="This did not sound like me"
+                          onClick={() => rateLikeness(2, index)}
                         >
-                          <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3z"></path>
-                          <path d="M17 2h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"></path>
-                        </svg>
-                      </button>
-                      <button
-                        onClick={() => copyToClipboard(message.content, index)}
-                        className="action-icon"
-                        title="Copy text"
-                      >
-                        {copiedIndex === index ? (
+                          <svg
+                            width="15"
+                            height="15"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3z"></path>
+                            <path d="M17 2h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"></path>
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
+                          className={`rate-traits-btn ${openRatingIndex === index ? "open" : ""} ${message.ratedTraits ? "saved" : ""}`}
+                          onClick={() => toggleTraitRatingCard(index)}
+                          aria-expanded={openRatingIndex === index}
+                          title="Rate how well this reply matched your OCEAN traits"
+                        >
                           <svg
                             width="14"
                             height="14"
@@ -872,32 +1386,83 @@ const ChatInterface = () => {
                             strokeLinecap="round"
                             strokeLinejoin="round"
                           >
-                            <polyline points="20 6 9 17 4 12"></polyline>
+                            <line x1="4" y1="21" x2="4" y2="14"></line>
+                            <line x1="4" y1="10" x2="4" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="12"></line>
+                            <line x1="12" y1="8" x2="12" y2="3"></line>
+                            <line x1="20" y1="21" x2="20" y2="16"></line>
+                            <line x1="20" y1="12" x2="20" y2="3"></line>
+                            <line x1="1" y1="14" x2="7" y2="14"></line>
+                            <line x1="9" y1="8" x2="15" y2="8"></line>
+                            <line x1="17" y1="16" x2="23" y2="16"></line>
                           </svg>
-                        ) : (
-                          <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <rect
-                              x="9"
-                              y="9"
-                              width="13"
-                              height="13"
-                              rx="2"
-                              ry="2"
-                            ></rect>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                          </svg>
-                        )}
-                      </button>
-                    </div>
+                          <span>
+                            {message.ratedTraits
+                              ? `Traits rated (${Object.keys(message.ratedTraits).length})`
+                              : "Rate traits"}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(message.content, index)}
+                          className="action-icon"
+                          title="Copy text"
+                          aria-label="Copy text"
+                        >
+                          {copiedIndex === index ? (
+                            <svg
+                              width="15"
+                              height="15"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                          ) : (
+                            <svg
+                              width="15"
+                              height="15"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <rect
+                                x="9"
+                                y="9"
+                                width="13"
+                                height="13"
+                                rx="2"
+                                ry="2"
+                              ></rect>
+                              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                          )}
+                        </button>
+                      </div>
+
+                      {openRatingIndex === index && (
+                        <TraitRatingCard
+                          messageIndex={index}
+                          draftRatings={draftRatings}
+                          onChangeTrait={handleTraitSliderChange}
+                          onToggleTrait={handleTraitToggle}
+                          onCancel={() => {
+                            setOpenRatingIndex(null);
+                            setRatingError(null);
+                          }}
+                          onSave={() => submitTraitRatings(index)}
+                          saving={submittingRating}
+                          error={ratingError}
+                        />
+                      )}
+                    </>
                   )}
                 </div>
               </div>
@@ -954,6 +1519,14 @@ const ChatInterface = () => {
           </div>
         </div>
       </main>
+
+      <OceanProfileDrawer
+        isOpen={isProfileOpen}
+        onClose={() => setIsProfileOpen(false)}
+        personality={personality}
+        accuracy={accuracy}
+        submittedTraits={submittedTraits}
+      />
     </div>
   );
 };
