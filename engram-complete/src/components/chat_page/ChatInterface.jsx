@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import "./ChatInterface.css";
 
@@ -109,6 +109,7 @@ const ChatInterface = () => {
   }, []);
 
   const [showWelcome, setShowWelcome] = useState(true);
+  const [auraState, setAuraState] = useState("loading");
   const [error, setError] = useState(null);
   const [chatHistory, setChatHistory] = useState([]);
   const [activeSessionId, setActiveSessionId] = useState(null);
@@ -133,61 +134,76 @@ const ChatInterface = () => {
   const baseUrl = getBaseUrl();
 
   // 1. FETCH PERSONALITY
-  useEffect(() => {
-    const fetchUserPersonality = async () => {
-      const token = localStorage.getItem("token");
+  const fetchUserPersonality = useCallback(async () => {
+    const token = localStorage.getItem("token");
 
-      if (!token) {
-        console.warn("No token found. Redirecting to auth...");
-        setError("You are not logged in. Redirecting...");
-        setTimeout(() => navigate("/auth"), 1500);
+    if (!token) {
+      console.warn("No token found. Redirecting to auth...");
+      setAuraState("auth-error");
+      setError("You are not logged in. Redirecting...");
+      setTimeout(() => navigate("/auth"), 1500);
+      return;
+    }
+
+    setAuraState("loading");
+    setError(null);
+
+    try {
+      const response = await fetch(`${baseUrl}/api/aura`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      const contentType = response.headers.get("content-type");
+      if (contentType && contentType.indexOf("application/json") === -1) {
+        throw new Error("Server returned HTML. Check backend connection.");
+      }
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          const data = await response.json().catch(() => ({}));
+          if (data && data.hasDiaryEntries) {
+            setAuraState("syncing");
+            setError(
+              "Your Replica is still learning from your recent diary entry. This usually takes a few moments.",
+            );
+          } else {
+            setAuraState("no-aura");
+            setError(null);
+          }
+        } else if (response.status === 401) {
+          setAuraState("auth-error");
+          setError("Session expired. Please login again.");
+          localStorage.removeItem("token");
+          setTimeout(() => navigate("/auth"), 1500);
+        } else {
+          throw new Error("Failed to fetch personality");
+        }
         return;
       }
 
-      try {
-        const response = await fetch(`${baseUrl}/api/aura`, {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        });
-
-        const contentType = response.headers.get("content-type");
-        if (contentType && contentType.indexOf("application/json") === -1) {
-          throw new Error("Server returned HTML. Check backend connection.");
-        }
-
-        if (!response.ok) {
-          if (response.status === 404) {
-            setError(
-              "Personality is syncing. This usually takes a moment after your first diary entry.",
-            );
-          } else if (response.status === 401) {
-            setError("Session expired. Please login again.");
-            localStorage.removeItem("token");
-            setTimeout(() => navigate("/auth"), 1500);
-          } else {
-            throw new Error("Failed to fetch personality");
-          }
-          return;
-        }
-
-        const data = await response.json();
-        if (data && data.personality) {
-          setPersonality(data.personality);
-          setError(null);
-        } else {
-          setError("Personality data is empty.");
-        }
-      } catch (err) {
-        console.error("Error loading personality:", err);
-        setError("Could not load your digital twin. Server might be down.");
+      const data = await response.json();
+      if (data && data.personality) {
+        setPersonality(data.personality);
+        setAuraState("ready");
+        setError(null);
+      } else {
+        setAuraState("server-error");
+        setError("Personality data is empty.");
       }
-    };
-
-    fetchUserPersonality();
+    } catch (err) {
+      console.error("Error loading personality:", err);
+      setAuraState("server-error");
+      setError("Could not load your digital twin. Server might be down.");
+    }
   }, [baseUrl, navigate]);
+
+  useEffect(() => {
+    fetchUserPersonality();
+  }, [fetchUserPersonality]);
 
   useEffect(() => {
     const fetchAccuracy = async () => {
@@ -454,28 +470,104 @@ const ChatInterface = () => {
   };
 
   // UI RENDERS
-  if (error && !personality) {
+  if (auraState === "no-aura" && !personality) {
     return (
       <div className={`app-container ${isDarkMode ? "dark" : "light"}`}>
-        <div className="error-message">
-          <h3>Status Update</h3>
-          <p>{error}</p>
-          <div style={{ display: "flex", gap: "10px", marginTop: "1rem" }}>
-            {error.includes("logged in") || error.includes("Session") ? (
-              <button
-                onClick={() => navigate("/auth")}
-                className="action-btn-primary"
+        <div className="chat-onboarding-screen">
+          <div className="chat-onboarding-card">
+            <span className="chat-onboarding-badge">
+              Step 1 · Required to unlock Replica
+            </span>
+            <div className="chat-onboarding-icon" aria-hidden="true">
+              <svg
+                width="28"
+                height="28"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               >
-                Login
-              </button>
-            ) : (
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              </svg>
+            </div>
+            <h2 className="chat-onboarding-title">
+              Your Replica learns from your first reflection
+            </h2>
+            <p className="chat-onboarding-desc">
+              Write your first diary entry to build your personal OCEAN profile
+              and unlock conversations with your AI Replica.
+            </p>
+            <div className="chat-onboarding-actions">
               <button
-                onClick={() => window.location.reload()}
-                className="action-btn-primary"
+                type="button"
+                onClick={() => navigate("/diary")}
+                className="onboarding-btn-primary"
               >
-                Retry Sync
+                Write Your First Diary Entry
               </button>
-            )}
+              <button
+                type="button"
+                onClick={() => navigate("/new_page")}
+                className="onboarding-btn-secondary"
+              >
+                Back to Workspace
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (
+    (auraState === "auth-error" ||
+      auraState === "syncing" ||
+      auraState === "server-error") &&
+    !personality
+  ) {
+    return (
+      <div className={`app-container ${isDarkMode ? "dark" : "light"}`}>
+        <div className="chat-onboarding-screen">
+          <div className="chat-onboarding-card">
+            <h2 className="chat-onboarding-title">
+              {auraState === "syncing"
+                ? "Syncing Your Replica"
+                : auraState === "auth-error"
+                  ? "Session Update"
+                  : "Connection Issue"}
+            </h2>
+            <p className="chat-onboarding-desc">{error}</p>
+            <div className="chat-onboarding-actions">
+              {auraState === "auth-error" ? (
+                <button
+                  type="button"
+                  onClick={() => navigate("/auth")}
+                  className="onboarding-btn-primary"
+                >
+                  Login
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={fetchUserPersonality}
+                    className="onboarding-btn-primary"
+                  >
+                    Retry Sync
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/new_page")}
+                    className="onboarding-btn-secondary"
+                  >
+                    Back to Workspace
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </div>

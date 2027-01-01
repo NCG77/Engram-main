@@ -328,22 +328,303 @@ if (typeof window !== 'undefined') {
   }
 }
 
+const ArrowIcon = () => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M5 12h14M12 5l7 7-7 7" />
+  </svg>
+);
+
+const LockIcon = () => (
+  <svg
+    width="13"
+    height="13"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+  </svg>
+);
+
 const NewPage = () => {
   const navigate = useNavigate();
   const [userName, setUserName] = useState('');
+  const [auraStatus, setAuraStatus] = useState('checking');
 
   useEffect(() => {
     const storedName = localStorage.getItem('userName');
     if (storedName) {
       setUserName(storedName);
     }
-  }, []);
+
+    const token = localStorage.getItem('token');
+    if (!token) {
+      return;
+    }
+
+    let cancelled = false;
+    const baseUrl =
+      import.meta.env.VITE_REACT_APP_BACKEND_BASEURL || 'http://localhost:5000';
+
+    const checkAuraReadiness = async () => {
+      try {
+        const res = await fetch(`${baseUrl}/api/aura`, {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (cancelled) return;
+
+        if (res.status === 404) {
+          setAuraStatus('missing');
+          return;
+        }
+
+        if (res.status === 401) {
+          localStorage.removeItem('token');
+          localStorage.removeItem('userName');
+          navigate('/auth');
+          return;
+        }
+
+        if (!res.ok) {
+          setAuraStatus('error');
+          return;
+        }
+
+        const data = await res.json();
+        if (cancelled) return;
+        setAuraStatus(data && data.personality ? 'ready' : 'missing');
+      } catch (err) {
+        if (!cancelled) {
+          console.error('Failed to check Aura status:', err);
+          setAuraStatus('error');
+        }
+      }
+    };
+
+    checkAuraReadiness();
+    return () => {
+      cancelled = true;
+    };
+  }, [navigate]);
 
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('userName');
     navigate('/');
   };
+
+  const isOnboarding = auraStatus === 'missing';
+
+  const replicaCard = (
+    <Link key="replica" to="/chat" className="workspace-card-link">
+      <div
+        className={`workspace-card ${isOnboarding ? 'workspace-card--muted' : ''}`}
+        style={{ '--active-color': '#ffffff' }}
+      >
+        <PixelCanvasDOM
+          gap="14"
+          speed="14"
+          colors="#ffffff, #e4e4e7, #a1a1aa, #52525b"
+          noFocus={false}
+        />
+        <div className="card-inner">
+          <div className="card-top">
+            {isOnboarding ? (
+              <span className="card-badge card-badge--locked">
+                <LockIcon />
+                <span>Unlocks after first entry</span>
+              </span>
+            ) : (
+              <>
+                <span className="card-badge">AI Companion</span>
+                <span
+                  className="card-status-dot"
+                  title="Ready to converse"
+                ></span>
+              </>
+            )}
+          </div>
+
+          {isOnboarding ? (
+            <div className="card-body">
+              <div className="card-title-row">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="26"
+                  height="26"
+                  fill="currentColor"
+                  viewBox="0 0 256 256"
+                  className="card-svg card-svg--inline"
+                  aria-hidden="true"
+                >
+                  <path d="M180,146H158V110h22a34,34,0,1,0-34-34V98H110V76a34,34,0,1,0-34,34H98v36H76a34,34,0,1,0,34,34V158h36v22a34,34,0,1,0,34-34ZM158,76a22,22,0,1,1,22,22H158ZM54,76a22,22,0,0,1,44,0V98H76A22,22,0,0,1,54,76ZM98,180a22,22,0,1,1-22-22H98Zm12-70h36v36H110Zm70,92a22,22,0,0,1-22-22V158h22a22,22,0,0,1,0,44Z" />
+                </svg>
+                <h2 className="card-title">Replica</h2>
+              </div>
+              <p className="card-desc">
+                Converse with your AI replica trained on your personal OCEAN
+                profile and memory of past reflections.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="card-icon-container">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="36"
+                  height="36"
+                  fill="currentColor"
+                  viewBox="0 0 256 256"
+                  className="card-svg"
+                  aria-hidden="true"
+                >
+                  <path d="M180,146H158V110h22a34,34,0,1,0-34-34V98H110V76a34,34,0,1,0-34,34H98v36H76a34,34,0,1,0,34,34V158h36v22a34,34,0,1,0,34-34ZM158,76a22,22,0,1,1,22,22H158ZM54,76a22,22,0,0,1,44,0V98H76A22,22,0,0,1,54,76ZM98,180a22,22,0,1,1-22-22H98Zm12-70h36v36H110Zm70,92a22,22,0,0,1-22-22V158h22a22,22,0,0,1,0,44Z" />
+                </svg>
+              </div>
+
+              <div className="card-body">
+                <h2 className="card-title">Replica</h2>
+                <p className="card-desc">
+                  Converse with your AI replica trained on your personal OCEAN
+                  profile. Test its memory of past reflections and witness your
+                  authentic digital voice.
+                </p>
+              </div>
+            </>
+          )}
+
+          {isOnboarding ? (
+            <div className="card-cta-btn card-cta-btn--secondary">
+              <span>Preview Replica</span>
+              <ArrowIcon />
+            </div>
+          ) : (
+            <div className="card-footer">
+              <span className="card-action-text">Launch Replica</span>
+              <span className="card-arrow">
+                <ArrowIcon />
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+    </Link>
+  );
+
+  const diaryCard = (
+    <Link key="diary" to="/diary" className="workspace-card-link">
+      <div
+        className={`workspace-card ${isOnboarding ? 'workspace-card--primary' : ''}`}
+        style={{ '--active-color': '#ffffff' }}
+      >
+        <PixelCanvasDOM
+          gap="14"
+          speed="14"
+          colors="#ffffff, #e4e4e7, #a1a1aa, #52525b"
+          noFocus={false}
+        />
+        <div className="card-inner">
+          <div className="card-top">
+            {isOnboarding ? (
+              <span className="card-badge card-badge--primary">
+                Step 1 · Start Here
+              </span>
+            ) : (
+              <>
+                <span className="card-badge">Daily Journal</span>
+                <span
+                  className="card-status-dot"
+                  title="Encrypted storage"
+                ></span>
+              </>
+            )}
+          </div>
+
+          {isOnboarding ? (
+            <div className="card-body">
+              <div className="card-title-row">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="26"
+                  height="26"
+                  fill="currentColor"
+                  viewBox="0 0 256 256"
+                  className="card-svg card-svg--inline"
+                  aria-hidden="true"
+                >
+                  <path d="M208,24H72A32,32,0,0,0,40,56V224a8,8,0,0,0,8,8H192a8,8,0,0,0,0-16H56a16,16,0,0,1,16-16H208a8,8,0,0,0,8-8V32A8,8,0,0,0,208,24Zm-8,160H72a31.82,31.82,0,0,0-16,4.29V56A16,16,0,0,1,72,40H200Z" />
+                </svg>
+                <h2 className="card-title">Diary</h2>
+              </div>
+              <p className="card-desc">
+                Record your thoughts, emotions, and life milestones. Your first
+                entry builds your personal OCEAN profile.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="card-icon-container">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="36"
+                  height="36"
+                  fill="currentColor"
+                  viewBox="0 0 256 256"
+                  className="card-svg"
+                  aria-hidden="true"
+                >
+                  <path d="M208,24H72A32,32,0,0,0,40,56V224a8,8,0,0,0,8,8H192a8,8,0,0,0,0-16H56a16,16,0,0,1,16-16H208a8,8,0,0,0,8-8V32A8,8,0,0,0,208,24Zm-8,160H72a31.82,31.82,0,0,0-16,4.29V56A16,16,0,0,1,72,40H200Z" />
+                </svg>
+              </div>
+
+              <div className="card-body">
+                <h2 className="card-title">Diary</h2>
+                <p className="card-desc">
+                  Record your thoughts, emotions, and life milestones. Every
+                  entry is securely processed to fine-tune your cognitive model
+                  and preserve your narrative.
+                </p>
+              </div>
+            </>
+          )}
+
+          {isOnboarding ? (
+            <div className="card-cta-btn card-cta-btn--primary">
+              <span>Write Your First Diary Entry</span>
+              <ArrowIcon />
+            </div>
+          ) : (
+            <div className="card-footer">
+              <span className="card-action-text">Open Diary</span>
+              <span className="card-arrow">
+                <ArrowIcon />
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+    </Link>
+  );
 
   return (
     <div className="new-page-container">
@@ -368,133 +649,53 @@ const NewPage = () => {
 
       {/* Main Content Area */}
       <main className="new-page-content">
-        <div className="hero-header">
+        <div className={`hero-header ${isOnboarding ? 'hero-header--onboarding' : ''}`}>
           <h1 className="hero-title">
-            {userName ? `Welcome back, ${userName}` : 'Store Your Digital Self Online'}
+            {isOnboarding
+              ? userName
+                ? `Welcome to Engram, ${userName}`
+                : 'Welcome to Engram'
+              : userName
+                ? `Welcome back, ${userName}`
+                : 'Store Your Digital Self Online'}
           </h1>
           <p className="hero-subtitle">
-            Select an environment below to chronicle your private reflections or
-            engage in dialogue with your evolving AI companion.
+            {isOnboarding
+              ? 'Write one reflection to awaken your personal AI Replica.'
+              : 'Select an environment below to chronicle your private reflections or engage in dialogue with your evolving AI companion.'}
           </p>
         </div>
 
+        {isOnboarding && (
+          <section
+            className="onboarding-progress"
+            aria-label="Onboarding progress"
+          >
+            <div className="onboarding-step onboarding-step--active">
+              <span className="onboarding-step-dot" aria-hidden="true"></span>
+              <span>1. Write your first diary entry</span>
+            </div>
+            <div className="onboarding-step-line" aria-hidden="true"></div>
+            <div className="onboarding-step onboarding-step--muted">
+              <span className="onboarding-step-dot" aria-hidden="true"></span>
+              <span>2. Talk with your Replica</span>
+            </div>
+          </section>
+        )}
+
         {/* The Hub Cards */}
         <div className="cards-grid">
-          {/* Card 1: Replica */}
-          <Link to="/chat" className="workspace-card-link">
-            <div className="workspace-card" style={{ '--active-color': '#ffffff' }}>
-              <PixelCanvasDOM
-                gap="14"
-                speed="14"
-                colors="#ffffff, #e4e4e7, #a1a1aa, #52525b"
-                noFocus={false}
-              />
-              <div className="card-inner">
-                <div className="card-top">
-                  <span className="card-badge">AI Companion</span>
-                  <span className="card-status-dot" title="Ready to converse"></span>
-                </div>
-
-                <div className="card-icon-container">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="36"
-                    height="36"
-                    fill="currentColor"
-                    viewBox="0 0 256 256"
-                    className="card-svg"
-                  >
-                    <path d="M180,146H158V110h22a34,34,0,1,0-34-34V98H110V76a34,34,0,1,0-34,34H98v36H76a34,34,0,1,0,34,34V158h36v22a34,34,0,1,0,34-34ZM158,76a22,22,0,1,1,22,22H158ZM54,76a22,22,0,0,1,44,0V98H76A22,22,0,0,1,54,76ZM98,180a22,22,0,1,1-22-22H98Zm12-70h36v36H110Zm70,92a22,22,0,0,1-22-22V158h22a22,22,0,0,1,0,44Z" />
-                  </svg>
-                </div>
-
-                <div className="card-body">
-                  <h2 className="card-title">Replica</h2>
-                  <p className="card-desc">
-                    Converse with your AI replica trained on your personal OCEAN
-                    profile. Test its memory of past reflections and witness your
-                    authentic digital voice.
-                  </p>
-                </div>
-
-                <div className="card-footer">
-                  <span className="card-action-text">Launch Replica</span>
-                  <span className="card-arrow">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M5 12h14M12 5l7 7-7 7" />
-                    </svg>
-                  </span>
-                </div>
-              </div>
-            </div>
-          </Link>
-
-          {/* Card 2: Diary */}
-          <Link to="/diary" className="workspace-card-link">
-            <div className="workspace-card" style={{ '--active-color': '#ffffff' }}>
-              <PixelCanvasDOM
-                gap="14"
-                speed="14"
-                colors="#ffffff, #e4e4e7, #a1a1aa, #52525b"
-                noFocus={false}
-              />
-              <div className="card-inner">
-                <div className="card-top">
-                  <span className="card-badge">Daily Journal</span>
-                  <span className="card-status-dot" title="Encrypted storage"></span>
-                </div>
-
-                <div className="card-icon-container">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="36"
-                    height="36"
-                    fill="currentColor"
-                    viewBox="0 0 256 256"
-                    className="card-svg"
-                  >
-                    <path d="M208,24H72A32,32,0,0,0,40,56V224a8,8,0,0,0,8,8H192a8,8,0,0,0,0-16H56a16,16,0,0,1,16-16H208a8,8,0,0,0,8-8V32A8,8,0,0,0,208,24Zm-8,160H72a31.82,31.82,0,0,0-16,4.29V56A16,16,0,0,1,72,40H200Z" />
-                  </svg>
-                </div>
-
-                <div className="card-body">
-                  <h2 className="card-title">Diary</h2>
-                  <p className="card-desc">
-                    Record your thoughts, emotions, and life milestones. Every
-                    entry is securely processed to fine-tune your cognitive model
-                    and preserve your narrative.
-                  </p>
-                </div>
-
-                <div className="card-footer">
-                  <span className="card-action-text">Open Diary</span>
-                  <span className="card-arrow">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M5 12h14M12 5l7 7-7 7" />
-                    </svg>
-                  </span>
-                </div>
-              </div>
-            </div>
-          </Link>
+          {isOnboarding ? (
+            <>
+              {diaryCard}
+              {replicaCard}
+            </>
+          ) : (
+            <>
+              {replicaCard}
+              {diaryCard}
+            </>
+          )}
         </div>
       </main>
     </div>

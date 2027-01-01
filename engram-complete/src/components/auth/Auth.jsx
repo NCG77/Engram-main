@@ -18,6 +18,9 @@ const Auth = () => {
     setMessageType("");
   };
 
+  const backendBaseUrl =
+    import.meta.env.VITE_REACT_APP_BACKEND_BASEURL || "http://localhost:5000";
+
   const handleSignUp = async (e) => {
     e.preventDefault();
     clearMessage();
@@ -31,23 +34,26 @@ const Auth = () => {
     setIsSigningUp(true);
 
     try {
-      const res = await fetch(
-        `${import.meta.env.VITE_REACT_APP_BACKEND_BASEURL}/api/users/register`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, email, password }),
-        }
-      );
+      const res = await fetch(`${backendBaseUrl}/api/users/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password }),
+      });
       const data = await res.json();
 
       if (res.ok) {
-        setMessage("Registration successful! Please sign in.");
-        setMessageType("success");
-        toggle(true);
-        setName("");
-        setEmail("");
-        setPassword("");
+        if (data.token) {
+          localStorage.setItem("token", data.token);
+          localStorage.setItem("userName", data.name || name.trim());
+          navigate("/new_page");
+        } else {
+          setMessage("Registration successful! Please sign in.");
+          setMessageType("success");
+          toggle(true);
+          setName("");
+          setEmail("");
+          setPassword("");
+        }
       } else {
         setMessage(data.error || data.message || "Registration failed.");
         setMessageType("error");
@@ -74,14 +80,11 @@ const Auth = () => {
     setIsSigningIn(true);
 
     try {
-      const response = await fetch(
-        `${import.meta.env.VITE_REACT_APP_BACKEND_BASEURL}/api/users/login`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
-        }
-      );
+      const response = await fetch(`${backendBaseUrl}/api/users/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
       const data = await response.json();
 
       if (response.ok) {
