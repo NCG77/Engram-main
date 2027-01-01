@@ -1,11 +1,16 @@
 const Aura = require("../models/Aura");
+const Diary = require("../models/diary");
 const { updateAuraForUser } = require("../services/auraService");
 
 const getAura = async (req, res) => {
   try {
     const aura = await Aura.findOne({ userId: req.userId });
     if (!aura) {
-      return res.status(404).json({ error: "No personality found" });
+      const hasDiaryEntries = Boolean(await Diary.exists({ userId: req.userId }));
+      return res.status(404).json({
+        error: "No personality found",
+        hasDiaryEntries,
+      });
     }
     res.json(aura);
   } catch (err) {

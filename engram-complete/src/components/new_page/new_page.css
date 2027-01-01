@@ -157,6 +157,68 @@
   margin-bottom: 3.5rem;
 }
 
+.hero-header--onboarding {
+  max-width: 720px;
+  margin-bottom: 2rem;
+}
+
+.hero-header--onboarding .hero-title {
+  font-size: clamp(2rem, 3.5vw, 2.75rem);
+}
+
+/* Two-Step Onboarding Progress Bar */
+.onboarding-progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto 2.75rem;
+}
+
+.onboarding-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.onboarding-step-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.onboarding-step--active {
+  color: #ffffff;
+}
+
+.onboarding-step--active .onboarding-step-dot {
+  background-color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.14);
+}
+
+.onboarding-step--muted {
+  color: var(--np-text-muted);
+}
+
+.onboarding-step--muted .onboarding-step-dot {
+  width: 6px;
+  height: 6px;
+  background-color: #3f3f46;
+}
+
+.onboarding-step-line {
+  height: 1px;
+  flex: 1;
+  min-width: 32px;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
 .workspace-badge {
   display: inline-flex;
   align-items: center;
@@ -240,6 +302,40 @@
     0 0 25px rgba(255, 255, 255, 0.06);
 }
 
+.workspace-card--primary {
+  background-color: #16161a;
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.workspace-card--primary:hover {
+  border-color: rgba(255, 255, 255, 0.8);
+}
+
+.workspace-card--muted {
+  background-color: rgba(14, 14, 16, 0.88);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.workspace-card--muted .card-title {
+  color: #a1a1aa;
+}
+
+.workspace-card--muted .card-desc {
+  color: #71717a;
+}
+
+.workspace-card--muted .card-svg {
+  color: #71717a;
+}
+
+.workspace-card--muted:hover {
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.workspace-card--muted:hover .card-title {
+  color: #e4e4e7;
+}
+
 .card-inner {
   position: relative;
   z-index: 2;
@@ -256,6 +352,9 @@
 }
 
 .card-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -265,6 +364,70 @@
   padding: 0.3rem 0.75rem;
   border-radius: 9999px;
   border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.card-badge--primary {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.card-badge--locked {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  color: #a1a1aa;
+  background-color: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.card-title-row .card-title {
+  margin: 0;
+}
+
+.card-svg--inline {
+  flex-shrink: 0;
+}
+
+.card-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.8rem 1.25rem;
+  border-radius: 10px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.card-cta-btn--primary {
+  background-color: #ffffff;
+  color: #111113;
+}
+
+.workspace-card:hover .card-cta-btn--primary {
+  background-color: #e4e4e7;
+}
+
+.card-cta-btn--secondary {
+  background-color: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #a1a1aa;
+}
+
+.workspace-card:hover .card-cta-btn--secondary {
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #ffffff;
 }
 
 .card-status-dot {
@@ -448,6 +611,31 @@
 
   .hero-header {
     margin-bottom: 2.25rem;
+  }
+
+  .hero-header--onboarding {
+    margin-bottom: 1.5rem;
+  }
+
+  .onboarding-progress {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.65rem;
+    max-width: 100%;
+    padding: 0.85rem 1rem;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 1.75rem;
+  }
+
+  .onboarding-step {
+    font-size: 0.82rem;
+    white-space: normal;
+  }
+
+  .onboarding-step-line {
+    display: none;
   }
 
   .hero-title {
