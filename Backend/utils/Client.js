@@ -21,7 +21,9 @@ function groqRequest(messages, apiKey, extra = {}) {
       messages,
       temperature: extra.temperature ?? 0.7,
       max_tokens: extra.max_tokens ?? 1024,
-      ...(extra.response_format ? { response_format: extra.response_format } : {}),
+      ...(extra.response_format
+        ? { response_format: extra.response_format }
+        : {}),
     });
 
     const req = https.request(

@@ -8,8 +8,11 @@
 
 :root {
   --font-logo: "CoolFont", sans-serif;
-  --font-claude-serif: "Lora", "Source Serif 4", Georgia, Cambria, "Times New Roman", serif;
-  --font-claude-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-claude-serif:
+    "Lora", "Source Serif 4", Georgia, Cambria, "Times New Roman", serif;
+  --font-claude-sans:
+    "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
   --np-bg: #070709;
   --np-surface: #101014;
   --np-surface-hover: #16161b;
@@ -32,12 +35,22 @@
   flex-direction: column;
   font-family: var(--font-claude-sans);
   background-color: var(--np-bg);
-  background-image: 
-    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.05) 0%, transparent 60%),
+  background-image:
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(255, 255, 255, 0.05) 0%,
+      transparent 60%
+    ),
     linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
-  background-size: 100% 100%, 48px 48px, 48px 48px;
-  background-position: 0 0, 0 0, 0 0;
+  background-size:
+    100% 100%,
+    48px 48px,
+    48px 48px;
+  background-position:
+    0 0,
+    0 0,
+    0 0;
   position: relative;
   color: var(--np-text-primary);
   padding: 0;
@@ -66,7 +79,9 @@
   letter-spacing: 0.06em;
   color: #ffffff;
   text-decoration: none;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
   user-select: none;
 }
 
@@ -235,7 +250,7 @@
   background-color: var(--np-surface-hover);
   border-color: var(--np-border-hover);
   transform: translateY(-5px);
-  box-shadow: 
+  box-shadow:
     0 24px 48px -12px rgba(0, 0, 0, 0.8),
     0 0 25px rgba(255, 255, 255, 0.06);
 }
@@ -272,7 +287,9 @@
   height: 8px;
   border-radius: 50%;
   background-color: #52525b;
-  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .workspace-card:hover .card-status-dot {
@@ -290,12 +307,17 @@
   align-items: center;
   justify-content: center;
   margin-bottom: 1.75rem;
-  transition: background-color 0.3s ease, transform 0.3s ease, border-color 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    transform 0.3s ease,
+    border-color 0.3s ease;
 }
 
 .card-svg {
   color: #e4e4e7;
-  transition: color 0.3s ease, transform 0.3s ease;
+  transition:
+    color 0.3s ease,
+    transform 0.3s ease;
 }
 
 .workspace-card:hover .card-icon-container {
@@ -349,7 +371,9 @@
 .card-arrow {
   font-size: 1.25rem;
   color: #a1a1aa;
-  transition: transform 0.25s ease, color 0.25s ease;
+  transition:
+    transform 0.25s ease,
+    color 0.25s ease;
 }
 
 .workspace-card:hover .card-action-text {

@@ -1,19 +1,31 @@
-import React, { Suspense, lazy } from "react";
-import './App.css';
+import { Suspense, lazy } from "react";
+import "./App.css";
 import { Routes, Route, Navigate } from "react-router-dom";
 
 const Auth = lazy(() => import("./components/auth/Auth"));
 const ForgotPassword = lazy(() => import("./components/auth/ForgotPassword"));
 const ResetPassword = lazy(() => import("./components/auth/ResetPassword"));
 const NewPage = lazy(() => import("./components/new_page/new_page"));
-const ChatInterface = lazy(() => import("./components/chat_page/ChatInterface"));
+const ChatInterface = lazy(
+  () => import("./components/chat_page/ChatInterface"),
+);
 const DiaryApp = lazy(() => import("./components/diary_page/DiaryApp"));
 const LandingPage = lazy(() => import("./components/LandingPage/landing"));
 const PrivacyPolicy = lazy(() => import("./components/policies/PrivacyPolicy"));
-const TermsOfService = lazy(() => import("./components/policies/TermsOfService"));
+const TermsOfService = lazy(
+  () => import("./components/policies/TermsOfService"),
+);
 
 const PageLoader = () => (
-  <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "var(--font-claude-sans, system-ui, sans-serif)", color: "#111" }}>
+  <div
+    style={{
+      minHeight: "100vh",
+      display: "grid",
+      placeItems: "center",
+      fontFamily: "var(--font-claude-sans, system-ui, sans-serif)",
+      color: "#111",
+    }}
+  >
     Loading...
   </div>
 );

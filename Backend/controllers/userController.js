@@ -39,10 +39,14 @@ exports.registerUser = async (req, res) => {
     const password = req.body.password;
 
     if (!name || !email || !password) {
-      return res.status(400).json({ message: "Name, email, and password are required" });
+      return res
+        .status(400)
+        .json({ message: "Name, email, and password are required" });
     }
     if (!EMAIL_REGEX.test(email)) {
-      return res.status(400).json({ message: "Please enter a valid email address" });
+      return res
+        .status(400)
+        .json({ message: "Please enter a valid email address" });
     }
     if (String(password).length < MIN_PASSWORD_LENGTH) {
       return res.status(400).json({
@@ -74,11 +78,15 @@ exports.loginUser = async (req, res) => {
     const password = req.body.password;
 
     if (!email || !password) {
-      return res.status(400).json({ message: "Email and password are required" });
+      return res
+        .status(400)
+        .json({ message: "Email and password are required" });
     }
 
     const user = await User.findOne({ email }).select("+password");
-    const isMatch = user ? await bcrypt.compare(password, user.password) : false;
+    const isMatch = user
+      ? await bcrypt.compare(password, user.password)
+      : false;
 
     if (!user || !isMatch) {
       return res.status(401).json({ message: "Invalid credentials" });
@@ -106,7 +114,9 @@ exports.forgotPassword = async (req, res) => {
   try {
     const email = normalizeEmail(req.body.email);
     if (!email || !EMAIL_REGEX.test(email)) {
-      return res.status(400).json({ message: "Please enter a valid email address" });
+      return res
+        .status(400)
+        .json({ message: "Please enter a valid email address" });
     }
 
     const user = await User.findOne({ email });
@@ -127,7 +137,9 @@ exports.forgotPassword = async (req, res) => {
     // Same shape always so existence is not leaked. Dummy token is rejected on submit.
     return res.json({
       ...generic,
-      resetUrl: user ? resetUrl : `${frontendBase()}/reset-password?token=invalid`,
+      resetUrl: user
+        ? resetUrl
+        : `${frontendBase()}/reset-password?token=invalid`,
     });
   } catch (error) {
     console.error("Forgot password error:", error.message);
@@ -141,7 +153,9 @@ exports.resetPassword = async (req, res) => {
     const password = req.body.password;
 
     if (!rawToken || rawToken === "invalid") {
-      return res.status(400).json({ message: "This reset link is invalid or has expired" });
+      return res
+        .status(400)
+        .json({ message: "This reset link is invalid or has expired" });
     }
     if (!password || String(password).length < MIN_PASSWORD_LENGTH) {
       return res.status(400).json({
@@ -155,7 +169,9 @@ exports.resetPassword = async (req, res) => {
     }).select("+passwordResetToken +passwordResetExpires +password");
 
     if (!user) {
-      return res.status(400).json({ message: "This reset link is invalid or has expired" });
+      return res
+        .status(400)
+        .json({ message: "This reset link is invalid or has expired" });
     }
 
     user.password = await bcrypt.hash(password, 10);

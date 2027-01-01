@@ -1,4 +1,4 @@
-const rateLimit = require('express-rate-limit');
+const rateLimit = require("express-rate-limit");
 
 // General API rate limiter (applied to all /api routes)
 const apiLimiter = rateLimit({
@@ -7,8 +7,8 @@ const apiLimiter = rateLimit({
   standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
   legacyHeaders: false, // Disable the `X-RateLimit-*` headers
   message: {
-    error: "Too many requests from this IP, please try again after 15 minutes."
-  }
+    error: "Too many requests from this IP, please try again after 15 minutes.",
+  },
 });
 
 // Stricter rate limiter for expensive LLM endpoints (e.g., chat generation, embeddings)
@@ -18,11 +18,12 @@ const expensiveApiLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: {
-    error: "You have reached the limit for AI/Expensive requests. Please try again after 15 minutes."
-  }
+    error:
+      "You have reached the limit for AI/Expensive requests. Please try again after 15 minutes.",
+  },
 });
 
 module.exports = {
   apiLimiter,
-  expensiveApiLimiter
+  expensiveApiLimiter,
 };

@@ -35,7 +35,9 @@ app.use(express.json({ limit: "1mb" }));
 
 connectToMongo().catch((err) => {
   console.error("❌ MongoDB connection error:", err.message);
-  console.error("API is up, but login, diary, and chat need a reachable MONGO_URI.");
+  console.error(
+    "API is up, but login, diary, and chat need a reachable MONGO_URI.",
+  );
 });
 
 app.get("/", (req, res) => {
@@ -54,7 +56,7 @@ app.use((req, res) => {
   res.status(404).json({ error: "Route not found" });
 });
 
-app.use((err, req, res, next) => {
+app.use((err, req, res, _next) => {
   if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
     return res.status(400).json({ error: "Invalid JSON body" });
   }

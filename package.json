@@ -4,19 +4,43 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "prepare": "husky",
     "start": "concurrently \"npm run server\" \"npm run client\"",
     "server": "cd Backend && npm start",
-    "client": "cd engram-complete && npm start"
+    "client": "cd engram-complete && npm start",
+    "lint:frontend": "npm --prefix engram-complete run lint",
+    "lint:backend": "npm --prefix Backend run lint",
+    "lint": "npm run lint:frontend && npm run lint:backend",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "lint-staged": {
+    "Backend/**/*.js": [
+      "prettier --write",
+      "./Backend/node_modules/.bin/eslint --report-unused-disable-directives --max-warnings 0"
+    ],
+    "engram-complete/**/*.{js,jsx}": [
+      "prettier --write",
+      "./engram-complete/node_modules/.bin/eslint --report-unused-disable-directives --max-warnings 0"
+    ],
+    "{postcss,tailwind,vite}.config.js": [
+      "prettier --write"
+    ],
+    "*.{json,md,css,html,cjs,mjs}": [
+      "prettier --write"
+    ]
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "concurrently": "^9.1.2"
+    "concurrently": "^9.1.2",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.5.0",
+    "prettier": "^3.5.3"
   },
   "dependencies": {
     "groq": "^3.85.1",
     "lucide-react": "^0.300.0"
   }
 }
-

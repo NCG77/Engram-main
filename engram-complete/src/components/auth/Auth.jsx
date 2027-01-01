@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./styles.css";
 
@@ -37,7 +37,7 @@ const Auth = () => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name, email, password }),
-        }
+        },
       );
       const data = await res.json();
 
@@ -80,7 +80,7 @@ const Auth = () => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, password }),
-        }
+        },
       );
       const data = await response.json();
 
@@ -106,7 +106,9 @@ const Auth = () => {
       <div className="auth-container">
         <div className={`panel sign-up-container ${!signIn ? "active" : ""}`}>
           <form onSubmit={handleSignUp}>
-            {message && <div className={`message-box ${messageType}`}>{message}</div>}
+            {message && (
+              <div className={`message-box ${messageType}`}>{message}</div>
+            )}
             <h1 className="auth-title">Create Account</h1>
             <div className="input-group">
               <input
@@ -138,14 +140,19 @@ const Auth = () => {
               disabled={isSigningUp}
               aria-busy={isSigningUp}
             >
-              {isSigningUp && <span className="btn-spinner" aria-hidden="true" />}
+              {isSigningUp && (
+                <span className="btn-spinner" aria-hidden="true" />
+              )}
               {isSigningUp ? "Signing Up..." : "Sign Up"}
             </button>
             <div className="mobile-toggle">
               <p>Already have an account?</p>
               <button
                 type="button"
-                onClick={() => { clearMessage(); toggle(true); }}
+                onClick={() => {
+                  clearMessage();
+                  toggle(true);
+                }}
                 className="toggle-link"
               >
                 Sign In
@@ -156,7 +163,9 @@ const Auth = () => {
 
         <div className={`panel sign-in-container ${signIn ? "active" : ""}`}>
           <form onSubmit={handleSignIn}>
-            {message && <div className={`message-box ${messageType}`}>{message}</div>}
+            {message && (
+              <div className={`message-box ${messageType}`}>{message}</div>
+            )}
             <h1 className="auth-title">Sign In</h1>
             <div className="input-group">
               <input
@@ -183,14 +192,19 @@ const Auth = () => {
               disabled={isSigningIn}
               aria-busy={isSigningIn}
             >
-              {isSigningIn && <span className="btn-spinner" aria-hidden="true" />}
+              {isSigningIn && (
+                <span className="btn-spinner" aria-hidden="true" />
+              )}
               {isSigningIn ? "Signing In..." : "Sign In"}
             </button>
             <div className="mobile-toggle">
-              <p>Don't have an account?</p>
+              <p>Don&apos;t have an account?</p>
               <button
                 type="button"
-                onClick={() => { clearMessage(); toggle(false); }}
+                onClick={() => {
+                  clearMessage();
+                  toggle(false);
+                }}
                 className="toggle-link"
               >
                 Sign Up
@@ -199,14 +213,19 @@ const Auth = () => {
           </form>
         </div>
 
-        <div className={`overlay-container ${!signIn ? "right-panel-active" : ""}`}>
+        <div
+          className={`overlay-container ${!signIn ? "right-panel-active" : ""}`}
+        >
           <div className="overlay">
             <div className="overlay-panel overlay-left">
               <h1 className="overlay-title">Hello!</h1>
               <p>Enter your details and start your journey with Engram</p>
               <button
                 className="auth-btn ghost"
-                onClick={() => { clearMessage(); toggle(true); }}
+                onClick={() => {
+                  clearMessage();
+                  toggle(true);
+                }}
               >
                 Sign In
               </button>
@@ -217,7 +236,10 @@ const Auth = () => {
               <p>Access your Engram account and continue your journey</p>
               <button
                 className="auth-btn ghost"
-                onClick={() => { clearMessage(); toggle(false); }}
+                onClick={() => {
+                  clearMessage();
+                  toggle(false);
+                }}
               >
                 Sign Up
               </button>

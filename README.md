@@ -113,17 +113,17 @@ In `engram-complete/package.json`:
 
 ### Frontend Routes (`engram-complete/src/App.jsx`)
 
-| Route | Access | Component |
-| :--- | :--- | :--- |
-| `/` | Guest only (redirects to `/new_page` when authenticated) | `LandingPage` |
-| `/auth` | Guest only (redirects to `/new_page` when authenticated) | `Auth` |
-| `/forgot-password` | Guest only (redirects to `/new_page` when authenticated) | `ForgotPassword` |
-| `/reset-password` | Public | `ResetPassword` |
-| `/new_page` | Protected (redirects to `/` when unauthenticated) | `NewPage` (Workspace hub) |
-| `/chat` | Protected (redirects to `/` when unauthenticated) | `ChatInterface` (Replica) |
-| `/diary` | Protected (redirects to `/` when unauthenticated) | `DiaryApp` (Journal) |
-| `/privacy-policy` | Public | `PrivacyPolicy` |
-| `/terms-of-service` | Public | `TermsOfService` |
+| Route               | Access                                                   | Component                 |
+| :------------------ | :------------------------------------------------------- | :------------------------ |
+| `/`                 | Guest only (redirects to `/new_page` when authenticated) | `LandingPage`             |
+| `/auth`             | Guest only (redirects to `/new_page` when authenticated) | `Auth`                    |
+| `/forgot-password`  | Guest only (redirects to `/new_page` when authenticated) | `ForgotPassword`          |
+| `/reset-password`   | Public                                                   | `ResetPassword`           |
+| `/new_page`         | Protected (redirects to `/` when unauthenticated)        | `NewPage` (Workspace hub) |
+| `/chat`             | Protected (redirects to `/` when unauthenticated)        | `ChatInterface` (Replica) |
+| `/diary`            | Protected (redirects to `/` when unauthenticated)        | `DiaryApp` (Journal)      |
+| `/privacy-policy`   | Public                                                   | `PrivacyPolicy`           |
+| `/terms-of-service` | Public                                                   | `TermsOfService`          |
 
 ### Backend API Prefixes (`Backend/index.js`)
 
@@ -152,5 +152,5 @@ In `engram-complete/package.json`:
 - **Frontend API requests failing**: Ensure `VITE_REACT_APP_BACKEND_BASEURL` is set in `engram-complete/.env` (without a trailing slash).
 
 ## 📄 License
-The project comes under MIT License.
 
+The project comes under MIT License.

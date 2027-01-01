@@ -36,12 +36,12 @@ React + Vite client application for **Engram**, providing the public landing pag
 
 ## Available Scripts
 
-| Script | Command | Description |
-| :--- | :--- | :--- |
-| `npm start` | `vite` | Starts the Vite dev server on port `5173` |
-| `npm run build` | `vite build` | Produces the production build in `dist/` |
-| `npm run lint` | `eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0` | Lints JS/JSX files with zero-warning threshold |
-| `npm run preview` | `vite preview` | Serves the production build locally |
+| Script            | Command                                                                     | Description                                    |
+| :---------------- | :-------------------------------------------------------------------------- | :--------------------------------------------- |
+| `npm start`       | `vite`                                                                      | Starts the Vite dev server on port `5173`      |
+| `npm run build`   | `vite build`                                                                | Produces the production build in `dist/`       |
+| `npm run lint`    | `eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0` | Lints JS/JSX files with zero-warning threshold |
+| `npm run preview` | `vite preview`                                                              | Serves the production build locally            |
 
 ## Routes (`src/App.jsx`)
 

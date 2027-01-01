@@ -131,10 +131,7 @@ export default function LandingPage() {
           >
             Sign In
           </div>
-          <button
-            className="nav-cta-btn"
-            onClick={() => navigate("/auth")}
-          >
+          <button className="nav-cta-btn" onClick={() => navigate("/auth")}>
             Get Started
           </button>
         </nav>
@@ -174,13 +171,16 @@ export default function LandingPage() {
         </div>
       </main>
 
-      <section
-        className="concept-section section-one"
-        ref={sectionOneRef}
-      >
+      <section className="concept-section section-one" ref={sectionOneRef}>
         <div className="concept-cards">
           <div className="concept-card">
-            <img src={diary} alt="Personal documentation and journaling" className="card-image" loading="lazy" decoding="async" />
+            <img
+              src={diary}
+              alt="Personal documentation and journaling"
+              className="card-image"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
         </div>
 
@@ -225,7 +225,13 @@ export default function LandingPage() {
       <section className="concept-section section-three" ref={sectionThreeRef}>
         <div className="concept-cards">
           <div className="concept-card">
-            <img src={review} alt="Validation and optimization" className="card-image" loading="lazy" decoding="async" />
+            <img
+              src={review}
+              alt="Validation and optimization"
+              className="card-image"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
         </div>
 
@@ -247,8 +253,9 @@ export default function LandingPage() {
         <div className="final-cta-badge">Digital Continuum</div>
         <h2 className="final-cta-title">Preserve Your Consciousness Online</h2>
         <p className="final-cta-description">
-          Start journaling today and watch your authentic AI companion come to life.
-          Complete data privacy and full intellectual property ownership guaranteed.
+          Start journaling today and watch your authentic AI companion come to
+          life. Complete data privacy and full intellectual property ownership
+          guaranteed.
         </p>
         <button
           className="cta-button cta-primary cta-large"
@@ -302,20 +309,25 @@ export default function LandingPage() {
               Engram
             </div>
             <p className="footer-tagline">
-              Preserving your intellect, consciousness, and voice in the digital continuum.
+              Preserving your intellect, consciousness, and voice in the digital
+              continuum.
             </p>
           </div>
 
           <div className="footer-links">
             <button
               className="footer-link-btn"
-              onClick={() => sectionOneRef.current?.scrollIntoView({ behavior: "smooth" })}
+              onClick={() =>
+                sectionOneRef.current?.scrollIntoView({ behavior: "smooth" })
+              }
             >
               Process
             </button>
             <button
               className="footer-link-btn"
-              onClick={() => faqSectionRef.current?.scrollIntoView({ behavior: "smooth" })}
+              onClick={() =>
+                faqSectionRef.current?.scrollIntoView({ behavior: "smooth" })
+              }
             >
               FAQ
             </button>
@@ -340,10 +352,7 @@ export default function LandingPage() {
           </div>
 
           <div className="footer-cta-col">
-            <button
-              className="footer-cta"
-              onClick={() => navigate("/auth")}
-            >
+            <button className="footer-cta" onClick={() => navigate("/auth")}>
               Free – Start Now
             </button>
           </div>

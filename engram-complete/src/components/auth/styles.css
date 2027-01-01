@@ -33,8 +33,16 @@
   /* Cool gradient background */
   background:
     linear-gradient(135deg, rgba(25, 25, 25, 0.95), rgba(10, 10, 10, 0.9)),
-    radial-gradient(circle at top left, rgba(120, 120, 120, 0.5), transparent 70%),
-    radial-gradient(circle at bottom right, rgba(40, 40, 40, 0.5), transparent 70%);
+    radial-gradient(
+      circle at top left,
+      rgba(120, 120, 120, 0.5),
+      transparent 70%
+    ),
+    radial-gradient(
+      circle at bottom right,
+      rgba(40, 40, 40, 0.5),
+      transparent 70%
+    );
   background-size: cover;
   padding: 20px;
   position: relative;
@@ -42,7 +50,7 @@
 
 /* Subtle texture overlay */
 .auth-page-wrapper::before {
-  content: '';
+  content: "";
   position: absolute;
   top: 0;
   left: 0;

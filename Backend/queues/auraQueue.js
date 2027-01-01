@@ -14,7 +14,9 @@ async function extractAura(payload) {
   const apiKey = process.env.API || process.env.GROQ_API_KEY;
   if (!apiKey) throw new Error("API key not found");
 
-  const text = payload.map((item) => item.text).join("\n\n__ENTRY_SEPARATOR__\n\n");
+  const text = payload
+    .map((item) => item.text)
+    .join("\n\n__ENTRY_SEPARATOR__\n\n");
   const systemPrompt = `You are an AI that extracts personality traits (OCEAN model) from diary entries.
     Analyze the text below and return a JSON object.
     STRICT RULES:
@@ -55,13 +57,18 @@ async function extractAura(payload) {
       res.on("data", (chunk) => (data += chunk));
       res.on("end", () => {
         if (res.statusCode !== 200) {
-          return reject(new Error(`Groq API Error: ${res.statusCode} - ${data}`));
+          return reject(
+            new Error(`Groq API Error: ${res.statusCode} - ${data}`),
+          );
         }
         try {
           const jsonResponse = JSON.parse(data);
           const content = jsonResponse.choices?.[0]?.message?.content;
           if (!content) return reject(new Error("No content in response"));
-          const cleanContent = content.replace(/```json/g, "").replace(/```/g, "").trim();
+          const cleanContent = content
+            .replace(/```json/g, "")
+            .replace(/```/g, "")
+            .trim();
           resolve(JSON.parse(cleanContent));
         } catch (err) {
           reject(err);
@@ -74,34 +81,40 @@ async function extractAura(payload) {
   });
 }
 
-const worker = new Worker("auraUpdateQueue", async (job) => {
-  const { userId } = job.data;
-  console.log(`[Aura Worker] Processing job for user ${userId}`);
-  
-  const diaries = await Diary.find({ userId }).sort({ createdAt: 1 });
-  if (!diaries.length) return;
+const worker = new Worker(
+  "auraUpdateQueue",
+  async (job) => {
+    const { userId } = job.data;
+    console.log(`[Aura Worker] Processing job for user ${userId}`);
 
-  const payload = diaries.map((d) => ({
-    text: d.content,
-    date: d.createdAt,
-  }));
+    const diaries = await Diary.find({ userId }).sort({ createdAt: 1 });
+    if (!diaries.length) return;
 
-  try {
-    const finalPersonality = await extractAura(payload);
-    await Aura.findOneAndUpdate(
-      { userId },
-      { personality: finalPersonality },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-    console.log(`[Aura Worker] Successfully updated Aura for user ${userId}`);
-  } catch (error) {
-    console.error(`[Aura Worker] Error processing user ${userId}:`, error);
-    throw error;
-  }
-}, { connection, concurrency: 5 });
+    const payload = diaries.map((d) => ({
+      text: d.content,
+      date: d.createdAt,
+    }));
+
+    try {
+      const finalPersonality = await extractAura(payload);
+      await Aura.findOneAndUpdate(
+        { userId },
+        { personality: finalPersonality },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      );
+      console.log(`[Aura Worker] Successfully updated Aura for user ${userId}`);
+    } catch (error) {
+      console.error(`[Aura Worker] Error processing user ${userId}:`, error);
+      throw error;
+    }
+  },
+  { connection, concurrency: 5 },
+);
 
 worker.on("failed", (job, err) => {
-  console.error(`[Aura Worker] Job ${job?.id} failed with error ${err.message}`);
+  console.error(
+    `[Aura Worker] Job ${job?.id} failed with error ${err.message}`,
+  );
 });
 
 module.exports = { auraQueue };

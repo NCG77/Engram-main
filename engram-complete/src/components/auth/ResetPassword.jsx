@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import "./styles.css";
 
@@ -66,10 +66,13 @@ const ResetPassword = () => {
       <div className="auth-container auth-simple">
         <div className="panel auth-form-pane">
           <form onSubmit={handleSubmit}>
-            {message && <div className={`message-box ${messageType}`}>{message}</div>}
+            {message && (
+              <div className={`message-box ${messageType}`}>{message}</div>
+            )}
             <h1 className="auth-title">Set a new password</h1>
             <p className="auth-copy">
-              Choose a new password for your Engram account. This link expires in one hour.
+              Choose a new password for your Engram account. This link expires
+              in one hour.
             </p>
             <div className="input-group">
               <input
@@ -93,7 +96,9 @@ const ResetPassword = () => {
               disabled={isSubmitting}
               aria-busy={isSubmitting}
             >
-              {isSubmitting && <span className="btn-spinner" aria-hidden="true" />}
+              {isSubmitting && (
+                <span className="btn-spinner" aria-hidden="true" />
+              )}
               {isSubmitting ? "Updating..." : "Update password"}
             </button>
             <div className="mobile-toggle">
@@ -109,8 +114,13 @@ const ResetPassword = () => {
           <div className="overlay">
             <div className="overlay-panel overlay-right">
               <h1 className="overlay-title">Almost there</h1>
-              <p>After you save a new password, sign in and continue your diary.</p>
-              <button className="auth-btn ghost" onClick={() => navigate("/auth")}>
+              <p>
+                After you save a new password, sign in and continue your diary.
+              </p>
+              <button
+                className="auth-btn ghost"
+                onClick={() => navigate("/auth")}
+              >
                 Sign In
               </button>
             </div>

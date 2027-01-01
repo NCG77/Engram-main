@@ -58,7 +58,8 @@ router.post("/", authenticateUser, async (req, res) => {
 
     const review = await Review.create({
       user: req.userId,
-      sessionId: sessionId && isValidObjectId(sessionId) ? sessionId : undefined,
+      sessionId:
+        sessionId && isValidObjectId(sessionId) ? sessionId : undefined,
       ratings: normalizedRatings,
       overallLikeness: likeness,
       thoughtsFeedback,

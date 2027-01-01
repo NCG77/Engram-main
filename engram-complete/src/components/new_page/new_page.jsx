@@ -1,6 +1,6 @@
-import React, { useRef, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import './new_page.css';
+import { useRef, useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import "./new_page.css";
 
 class Pixel {
   constructor(canvas, context, x, y, color, speed, delay) {
@@ -35,7 +35,7 @@ class Pixel {
       this.x + centerOffset,
       this.y + centerOffset,
       this.size,
-      this.size
+      this.size,
     );
   }
 
@@ -84,7 +84,7 @@ class Pixel {
 
 const PixelCanvasDOM = ({ gap, speed, colors, noFocus }) => {
   const containerRef = useRef(null);
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+  const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
@@ -92,7 +92,7 @@ const PixelCanvasDOM = ({ gap, speed, colors, noFocus }) => {
 
     const observer = new IntersectionObserver(
       ([entry]) => setIsVisible(entry.isIntersecting),
-      { threshold: 0.1 }
+      { threshold: 0.1 },
     );
 
     observer.observe(containerRef.current);
@@ -102,16 +102,16 @@ const PixelCanvasDOM = ({ gap, speed, colors, noFocus }) => {
   useEffect(() => {
     if (!containerRef.current || !isVisible) return;
 
-    const pixelCanvas = document.createElement('pixel-canvas');
+    const pixelCanvas = document.createElement("pixel-canvas");
     if (isMobile || !isVisible) {
-      pixelCanvas.dataset.speed = '0';
+      pixelCanvas.dataset.speed = "0";
     } else {
       if (gap) pixelCanvas.dataset.gap = gap;
       if (speed) pixelCanvas.dataset.speed = speed;
     }
     if (colors) pixelCanvas.dataset.colors = colors;
-    if (noFocus) pixelCanvas.dataset.noFocus = '';
-    containerRef.current.innerHTML = '';
+    if (noFocus) pixelCanvas.dataset.noFocus = "";
+    containerRef.current.innerHTML = "";
     containerRef.current.appendChild(pixelCanvas);
   }, [gap, speed, colors, noFocus, isMobile, isVisible]);
 
@@ -119,20 +119,20 @@ const PixelCanvasDOM = ({ gap, speed, colors, noFocus }) => {
     <div
       ref={containerRef}
       style={{
-        width: '100%',
-        height: '100%',
-        position: 'absolute',
+        width: "100%",
+        height: "100%",
+        position: "absolute",
         top: 0,
         left: 0,
         zIndex: 1,
-        pointerEvents: 'none',
+        pointerEvents: "none",
       }}
     />
   );
 };
 
-if (typeof window !== 'undefined') {
-  if (!customElements.get('pixel-canvas')) {
+if (typeof window !== "undefined") {
+  if (!customElements.get("pixel-canvas")) {
     class PixelCanvasElement extends HTMLElement {
       static css = `
         :host {
@@ -145,12 +145,12 @@ if (typeof window !== 'undefined') {
 
       constructor() {
         super();
-        this.attachShadow({ mode: 'open' });
+        this.attachShadow({ mode: "open" });
       }
 
       get colors() {
         return (
-          this.dataset.colors?.split(',') || ['#ffffff', '#e4e4e7', '#a1a1aa']
+          this.dataset.colors?.split(",") || ["#ffffff", "#e4e4e7", "#a1a1aa"]
         );
       }
 
@@ -174,49 +174,49 @@ if (typeof window !== 'undefined') {
       }
 
       get noFocus() {
-        return this.hasAttribute('data-no-focus');
+        return this.hasAttribute("data-no-focus");
       }
 
       connectedCallback() {
-        const canvas = document.createElement('canvas');
+        const canvas = document.createElement("canvas");
         const sheet = new CSSStyleSheet();
         this._parent = this.parentNode;
         sheet.replaceSync(PixelCanvasElement.css);
         this.shadowRoot.adoptedStyleSheets = [sheet];
         this.shadowRoot.append(canvas);
-        this.canvas = this.shadowRoot.querySelector('canvas');
-        this.ctx = this.canvas.getContext('2d', { willReadFrequently: false });
+        this.canvas = this.shadowRoot.querySelector("canvas");
+        this.ctx = this.canvas.getContext("2d", { willReadFrequently: false });
         this.timeInterval = 1000 / 30;
         this.timePrevious = performance.now();
         this.reducedMotion = window.matchMedia(
-          '(prefers-reduced-motion: reduce)'
+          "(prefers-reduced-motion: reduce)",
         ).matches;
         this._animationActive = false;
         setTimeout(() => this.init(), 10);
         this.resizeObserver = new ResizeObserver(() => {
           this.init();
-          this.handleAnimation('appear');
+          this.handleAnimation("appear");
         });
         this.resizeObserver.observe(this);
         if (this._parent) {
-          this._parent.addEventListener('mouseenter', this);
-          this._parent.addEventListener('mouseleave', this);
+          this._parent.addEventListener("mouseenter", this);
+          this._parent.addEventListener("mouseleave", this);
           if (!this.noFocus) {
-            this._parent.addEventListener('focusin', this);
-            this._parent.addEventListener('focusout', this);
+            this._parent.addEventListener("focusin", this);
+            this._parent.addEventListener("focusout", this);
           }
-          setTimeout(() => this.handleAnimation('disappear'), 10);
+          setTimeout(() => this.handleAnimation("disappear"), 10);
         }
       }
 
       disconnectedCallback() {
         if (this.resizeObserver) this.resizeObserver.disconnect();
         if (this._parent) {
-          this._parent.removeEventListener('mouseenter', this);
-          this._parent.removeEventListener('mouseleave', this);
+          this._parent.removeEventListener("mouseenter", this);
+          this._parent.removeEventListener("mouseleave", this);
           if (!this.noFocus) {
-            this._parent.removeEventListener('focusin', this);
-            this._parent.removeEventListener('focusout', this);
+            this._parent.removeEventListener("focusin", this);
+            this._parent.removeEventListener("focusout", this);
           }
         }
         if (this.animation) cancelAnimationFrame(this.animation);
@@ -225,27 +225,27 @@ if (typeof window !== 'undefined') {
 
       handleEvent(event) {
         const handler = `on${event.type}`;
-        if (typeof this[handler] === 'function') {
+        if (typeof this[handler] === "function") {
           this[handler](event);
         }
       }
 
       onmouseenter() {
-        this.handleAnimation('appear');
+        this.handleAnimation("appear");
       }
 
       onmouseleave() {
-        this.handleAnimation('disappear');
+        this.handleAnimation("disappear");
       }
 
       onfocusin(e) {
         if (e.currentTarget.contains(e.relatedTarget)) return;
-        this.handleAnimation('appear');
+        this.handleAnimation("appear");
       }
 
       onfocusout(e) {
         if (e.currentTarget.contains(e.relatedTarget)) return;
-        this.handleAnimation('disappear');
+        this.handleAnimation("disappear");
       }
 
       handleAnimation(name) {
@@ -281,7 +281,7 @@ if (typeof window !== 'undefined') {
               ? 0
               : this.getDistanceToCanvasCenter(x, y);
             this.pixels.push(
-              new Pixel(this.canvas, this.ctx, x, y, color, this.speed, delay)
+              new Pixel(this.canvas, this.ctx, x, y, color, this.speed, delay),
             );
           }
         }
@@ -314,7 +314,7 @@ if (typeof window !== 'undefined') {
           }
         }
 
-        if (allIdle && fnName === 'disappear') {
+        if (allIdle && fnName === "disappear") {
           cancelAnimationFrame(this.animation);
           this._animationActive = false;
           return;
@@ -324,25 +324,25 @@ if (typeof window !== 'undefined') {
       }
     }
 
-    customElements.define('pixel-canvas', PixelCanvasElement);
+    customElements.define("pixel-canvas", PixelCanvasElement);
   }
 }
 
 const NewPage = () => {
   const navigate = useNavigate();
-  const [userName, setUserName] = useState('');
+  const [userName, setUserName] = useState("");
 
   useEffect(() => {
-    const storedName = localStorage.getItem('userName');
+    const storedName = localStorage.getItem("userName");
     if (storedName) {
       setUserName(storedName);
     }
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('userName');
-    navigate('/');
+    localStorage.removeItem("token");
+    localStorage.removeItem("userName");
+    navigate("/");
   };
 
   return (
@@ -370,7 +370,9 @@ const NewPage = () => {
       <main className="new-page-content">
         <div className="hero-header">
           <h1 className="hero-title">
-            {userName ? `Welcome back, ${userName}` : 'Store Your Digital Self Online'}
+            {userName
+              ? `Welcome back, ${userName}`
+              : "Store Your Digital Self Online"}
           </h1>
           <p className="hero-subtitle">
             Select an environment below to chronicle your private reflections or
@@ -382,7 +384,10 @@ const NewPage = () => {
         <div className="cards-grid">
           {/* Card 1: Replica */}
           <Link to="/chat" className="workspace-card-link">
-            <div className="workspace-card" style={{ '--active-color': '#ffffff' }}>
+            <div
+              className="workspace-card"
+              style={{ "--active-color": "#ffffff" }}
+            >
               <PixelCanvasDOM
                 gap="14"
                 speed="14"
@@ -392,7 +397,10 @@ const NewPage = () => {
               <div className="card-inner">
                 <div className="card-top">
                   <span className="card-badge">AI Companion</span>
-                  <span className="card-status-dot" title="Ready to converse"></span>
+                  <span
+                    className="card-status-dot"
+                    title="Ready to converse"
+                  ></span>
                 </div>
 
                 <div className="card-icon-container">
@@ -412,8 +420,8 @@ const NewPage = () => {
                   <h2 className="card-title">Replica</h2>
                   <p className="card-desc">
                     Converse with your AI replica trained on your personal OCEAN
-                    profile. Test its memory of past reflections and witness your
-                    authentic digital voice.
+                    profile. Test its memory of past reflections and witness
+                    your authentic digital voice.
                   </p>
                 </div>
 
@@ -440,7 +448,10 @@ const NewPage = () => {
 
           {/* Card 2: Diary */}
           <Link to="/diary" className="workspace-card-link">
-            <div className="workspace-card" style={{ '--active-color': '#ffffff' }}>
+            <div
+              className="workspace-card"
+              style={{ "--active-color": "#ffffff" }}
+            >
               <PixelCanvasDOM
                 gap="14"
                 speed="14"
@@ -450,7 +461,10 @@ const NewPage = () => {
               <div className="card-inner">
                 <div className="card-top">
                   <span className="card-badge">Daily Journal</span>
-                  <span className="card-status-dot" title="Encrypted storage"></span>
+                  <span
+                    className="card-status-dot"
+                    title="Encrypted storage"
+                  ></span>
                 </div>
 
                 <div className="card-icon-container">
@@ -470,8 +484,8 @@ const NewPage = () => {
                   <h2 className="card-title">Diary</h2>
                   <p className="card-desc">
                     Record your thoughts, emotions, and life milestones. Every
-                    entry is securely processed to fine-tune your cognitive model
-                    and preserve your narrative.
+                    entry is securely processed to fine-tune your cognitive
+                    model and preserve your narrative.
                   </p>
                 </div>
 

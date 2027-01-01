@@ -56,7 +56,9 @@ function recencyScore(createdAt, now = Date.now()) {
 }
 
 function snippet(text) {
-  const cleaned = String(text || "").replace(/\s+/g, " ").trim();
+  const cleaned = String(text || "")
+    .replace(/\s+/g, " ")
+    .trim();
   if (cleaned.length <= MAX_SNIPPET) return cleaned;
   return `${cleaned.slice(0, MAX_SNIPPET).trim()}…`;
 }
