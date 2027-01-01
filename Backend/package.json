@@ -4,7 +4,8 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "nodemon index.js"
+    "start": "nodemon index.js",
+    "check": "node -e \"const fs=require('fs'),path=require('path'),cp=require('child_process');const files=fs.readdirSync('.',{recursive:true}).filter(f=>f.endsWith('.js')&&!f.split(path.sep).includes('node_modules')&&fs.statSync(f).isFile());for(const f of files)cp.execFileSync(process.execPath,['--check',f],{stdio:'inherit'});console.log('Syntax check passed for '+files.length+' backend JS files.');\""
   },
   "author": "",
   "license": "ISC",

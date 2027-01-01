@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getDiaryEntries, createDiaryEntry } from "../../api/index";
 
@@ -265,13 +265,6 @@ const DiaryApp = () => {
       setIsDarkMode(true);
     }
 
-    return () => {
-      document.body.classList.remove("dark-mode", "light-mode");
-      document.body.removeAttribute("data-theme");
-      document.body.style.backgroundColor = "";
-      document.body.style.color = "";
-    };
-
     (async () => {
       try {
         const data = await getDiaryEntries();
@@ -283,6 +276,13 @@ const DiaryApp = () => {
         );
       }
     })();
+
+    return () => {
+      document.body.classList.remove("dark-mode", "light-mode");
+      document.body.removeAttribute("data-theme");
+      document.body.style.backgroundColor = "";
+      document.body.style.color = "";
+    };
   }, []);
 
   const toggleTheme = () => {

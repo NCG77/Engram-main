@@ -6,7 +6,11 @@
   "scripts": {
     "start": "concurrently \"npm run server\" \"npm run client\"",
     "server": "cd Backend && npm start",
-    "client": "cd engram-complete && npm start"
+    "client": "cd engram-complete && npm start",
+    "lint": "npm --prefix engram-complete run lint",
+    "build": "npm --prefix engram-complete run build",
+    "check": "npm --prefix Backend run check",
+    "verify": "npm run lint && npm run build && npm run check"
   },
   "keywords": [],
   "author": "",
