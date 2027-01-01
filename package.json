@@ -3,9 +3,12 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "start": "concurrently \"npm run server\" \"npm run client\"",
-    "server": "cd Backend && npm start",
+    "server": "cd Backend && npm run dev",
     "client": "cd engram-complete && npm start"
   },
   "keywords": [],

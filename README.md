@@ -28,6 +28,10 @@ Engram is a personalized AI-powered companion and journaling application that bu
 
 ## 🛠 Setup Instructions
 
+### Prerequisites
+
+- **Node.js 22 LTS** (pinned via `.nvmrc` and `engines.node: "22.x"` across root, `Backend/`, and `engram-complete/`). If you use `nvm`, run `nvm use` from the repository root.
+
 ### 1. Clone the repository
 
 ```bash
@@ -67,6 +71,8 @@ GROQ_MODEL=openai/gpt-oss-20b
 
 #### Frontend (`engram-complete/.env`)
 
+See `engram-complete/.env.example`:
+
 ```env
 VITE_REACT_APP_BACKEND_BASEURL=http://localhost:5000
 ```
@@ -95,10 +101,15 @@ In the project root (`package.json`):
 ```json
 "scripts": {
   "start": "concurrently \"npm run server\" \"npm run client\"",
-  "server": "cd Backend && npm start",
+  "server": "cd Backend && npm run dev",
   "client": "cd engram-complete && npm start"
 }
 ```
+
+In `Backend/package.json`:
+
+- `npm start` — Starts the Express API in production mode (`node index.js`)
+- `npm run dev` — Starts the Express API in development watch mode (`nodemon index.js`)
 
 In `engram-complete/package.json`:
 
@@ -106,6 +117,23 @@ In `engram-complete/package.json`:
 - `npm run build` — Builds the production bundle (`dist/`)
 - `npm run lint` — Runs ESLint on `.js` and `.jsx` files (`--max-warnings 0`)
 - `npm run preview` — Previews the production build locally
+
+---
+
+## ☁️ Vercel Deployment
+
+Deploy the frontend and backend as **two separate Vercel projects** from this repository, configuring each project's **Root Directory** in Vercel:
+
+- **Frontend (`engram-complete`)**:
+  - **Root Directory**: `engram-complete`
+  - **Runtime**: Node.js `22.x` (from `engram-complete/package.json`)
+  - **Routing**: `engram-complete/vercel.json` rewrites all paths (`/(.*)`) to `/index.html` for SPA routing.
+  - **Environment Variable**: Set `VITE_REACT_APP_BACKEND_BASEURL` to your deployed backend URL (without a trailing slash).
+- **Backend (`Backend`)**:
+  - **Root Directory**: `Backend`
+  - **Runtime**: Node.js `22.x` (from `Backend/package.json`)
+  - **Routing**: `Backend/vercel.json` rewrites `/(.*)` to `/api`, handled by the serverless entry point `Backend/api/index.js` exporting the Express app from `Backend/index.js`.
+  - **Environment Variables**: Configure `MONGO_URI`, `JWT_SECRET`, `API` (or `GROQ_API_KEY`), `FRONTEND_URL`, and optional `PINECONE_API_KEY` / `GROQ_MODEL`.
 
 ---
 
