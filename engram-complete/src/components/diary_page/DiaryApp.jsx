@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getDiaryEntries, createDiaryEntry } from "../../api/index";
 
@@ -258,6 +258,7 @@ const DiaryApp = () => {
   }, []);
 
   useEffect(() => {
+    let isMounted = true;
     const savedTheme = localStorage.getItem("diary-theme");
     if (savedTheme === "light") {
       setIsDarkMode(false);
@@ -265,24 +266,29 @@ const DiaryApp = () => {
       setIsDarkMode(true);
     }
 
+    (async () => {
+      try {
+        const data = await getDiaryEntries();
+        if (isMounted) {
+          setEntries(data);
+        }
+      } catch (err) {
+        console.error("Failed to load diary entries", err);
+        if (isMounted) {
+          alert(
+            "Could not load diary entries. Please make sure you're logged in.",
+          );
+        }
+      }
+    })();
+
     return () => {
+      isMounted = false;
       document.body.classList.remove("dark-mode", "light-mode");
       document.body.removeAttribute("data-theme");
       document.body.style.backgroundColor = "";
       document.body.style.color = "";
     };
-
-    (async () => {
-      try {
-        const data = await getDiaryEntries();
-        setEntries(data);
-      } catch (err) {
-        console.error("Failed to load diary entries", err);
-        alert(
-          "Could not load diary entries. Please make sure you're logged in.",
-        );
-      }
-    })();
   }, []);
 
   const toggleTheme = () => {

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./styles.css";
 
@@ -187,7 +187,7 @@ const Auth = () => {
               {isSigningIn ? "Signing In..." : "Sign In"}
             </button>
             <div className="mobile-toggle">
-              <p>Don't have an account?</p>
+              <p>Don&apos;t have an account?</p>
               <button
                 type="button"
                 onClick={() => { clearMessage(); toggle(false); }}
