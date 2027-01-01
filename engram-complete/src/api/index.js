@@ -14,14 +14,14 @@ export const getDiaryEntries = async () => {
   if (!res.ok) throw new Error("Failed to fetch diary entries");
   return res.json(); 
 };
-export const createDiaryEntry = async ({ title, content }) => {
+export const createDiaryEntry = async ({ title, content, tags = [] }) => {
   const res = await fetch(`${BASE_URL}/create`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       ...getAuthHeader(),
     },
-    body: JSON.stringify({ title, content }),
+    body: JSON.stringify({ title, content, tags }),
   });
   if (!res.ok) {
     const err = await res.json();
