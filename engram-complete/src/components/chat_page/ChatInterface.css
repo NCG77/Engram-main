@@ -20,6 +20,14 @@
 
   --accent-color: #2d5e56; /* Teal from the send button */
   --accent-hover: #3b7b70;
+
+  --error-border: rgba(255, 180, 171, 0.4);
+  --error-icon: #ffb4ab;
+  --error-bg: var(--bg-card);
+  --recovery-btn-bg: #005f5d;
+  --recovery-btn-hover: #419e9b;
+  --recovery-btn-text: #8dd6d4;
+  --recovery-btn-hover-text: #00302e;
 }
 
 /* Light Mode Overrides (if toggled) */
@@ -34,6 +42,14 @@
   --text-primary: #18181b;
   --text-secondary: #52525b;
   --text-muted: #a1a1aa;
+
+  --error-border: rgba(185, 28, 28, 0.35);
+  --error-icon: #dc2626;
+  --error-bg: #fef2f2;
+  --recovery-btn-bg: #0f766e;
+  --recovery-btn-hover: #115e59;
+  --recovery-btn-text: #ffffff;
+  --recovery-btn-hover-text: #ffffff;
 }
 
 /* Layout Structure */
@@ -661,9 +677,173 @@
   left: 0;
   right: 0;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
   padding: 0 24px;
   pointer-events: none;
+  box-sizing: border-box;
+}
+
+/* Inline Recovery Bar */
+.inline-recovery-bar {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 800px;
+  background-color: var(--error-bg);
+  border: 1px solid var(--error-border);
+  border-radius: 10px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  box-sizing: border-box;
+}
+
+.recovery-bar-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.recovery-error-icon {
+  color: var(--error-icon);
+  flex-shrink: 0;
+}
+
+.recovery-bar-text {
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.recovery-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.recovery-btn-primary {
+  background-color: var(--recovery-btn-bg);
+  color: var(--recovery-btn-text);
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.recovery-btn-primary:hover:not(:disabled) {
+  background-color: var(--recovery-btn-hover);
+  color: var(--recovery-btn-hover-text);
+}
+
+.recovery-btn-primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.recovery-btn-secondary {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.recovery-btn-secondary:hover:not(:disabled) {
+  color: var(--text-primary);
+  background-color: rgba(128, 128, 128, 0.12);
+}
+
+.recovery-btn-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Sidebar Error & Notice Cards */
+.sidebar-error-card,
+.sidebar-notice {
+  background-color: var(--error-bg);
+  border: 1px solid var(--error-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.sidebar-error-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.4;
+}
+
+.sidebar-retry-btn {
+  align-self: flex-start;
+}
+
+.sidebar-notice-text {
+  line-height: 1.4;
+}
+
+.sidebar-dismiss-btn {
+  align-self: flex-start;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sidebar-dismiss-btn:hover {
+  color: var(--text-primary);
+}
+
+/* Failed User Message Subtle Indicator */
+.message-wrapper.user.failed .message-card {
+  border-color: var(--error-border);
+  opacity: 0.88;
+}
+
+/* Composer Sending State */
+.sending-status-label {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-right: auto;
+}
+
+.send-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .input-box {
@@ -677,6 +857,7 @@
   flex-direction: column;
   padding: 12px 16px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  box-sizing: border-box;
 }
 
 .input-box textarea {
@@ -821,13 +1002,24 @@
     bottom: 12px;
   }
 
+  .inline-recovery-bar {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .recovery-bar-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
   .input-box {
     padding: 10px 12px;
     border-radius: 16px;
   }
 
   .messages-end {
-    height: 130px;
+    height: 170px;
   }
 
   .delete-session-btn {
