@@ -24,10 +24,25 @@ export const createDiaryEntry = async ({ title, content }) => {
     body: JSON.stringify({ title, content }),
   });
   if (!res.ok) {
-    const err = await res.json();
+    const err = await res.json().catch(() => ({}));
     throw new Error(err.error || "Failed to create diary entry");
   }
-  return res.json(); 
+  return res.json();
+};
+export const updateDiaryEntry = async (id, { title, content }) => {
+  const res = await fetch(`${BASE_URL}/${id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeader(),
+    },
+    body: JSON.stringify({ title, content }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Failed to update diary entry");
+  }
+  return res.json();
 };
 export const deleteDiaryEntry = async (id) => {
   const res = await fetch(`${BASE_URL}/${id}`, {
@@ -38,7 +53,7 @@ export const deleteDiaryEntry = async (id) => {
     },
   });
   if (!res.ok) {
-    const err = await res.json();
+    const err = await res.json().catch(() => ({}));
     throw new Error(err.error || "Failed to delete diary entry");
   }
   return res.json();

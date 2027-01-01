@@ -1,6 +1,11 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { getDiaryEntries, createDiaryEntry } from "../../api/index";
+import {
+  getDiaryEntries,
+  createDiaryEntry,
+  updateDiaryEntry,
+  deleteDiaryEntry,
+} from "../../api/index";
 
 const Moon = ({ size = 18 }) => (
   <svg
@@ -86,6 +91,43 @@ const X = ({ size = 18 }) => (
     <path d="M6 6l12 12" />
   </svg>
 );
+
+const Pencil = ({ size = 16 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+    <path d="m15 5 4 4" />
+  </svg>
+);
+
+const Trash = ({ size = 16 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M3 6h18" />
+    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+    <line x1="10" x2="10" y1="11" y2="17" />
+    <line x1="14" x2="14" y1="11" y2="17" />
+  </svg>
+);
 import "./DiaryApp.css";
 
 const ThemeToggle = ({ isDarkMode, toggleTheme }) => {
@@ -112,10 +154,23 @@ const MobileSidebarToggle = ({ isSidebarVisible, toggleSidebar }) => {
   );
 };
 
-const DiaryForm = ({ onSave, selectedEntry, onBack, isDarkMode }) => {
+const DiaryForm = ({
+  onSave,
+  onUpdate,
+  onDelete,
+  selectedEntry,
+  onBack,
+  isDarkMode,
+}) => {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [isViewing, setIsViewing] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const formatDateTime = (dateStr) => {
     const date = new Date(dateStr);
@@ -132,34 +187,262 @@ const DiaryForm = ({ onSave, selectedEntry, onBack, isDarkMode }) => {
       setTitle(selectedEntry.title || "");
       setContent(selectedEntry.content || "");
       setIsViewing(true);
+      setIsEditing(false);
+      setIsConfirmingDelete(false);
+      setErrorMessage("");
     } else {
       setIsViewing(false);
+      setIsEditing(false);
+      setIsConfirmingDelete(false);
       setTitle("");
       setContent("");
+      setErrorMessage("");
     }
   }, [selectedEntry]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!content.trim()) return;
-    onSave({ title, content });
-    setTitle("");
-    setContent("");
+    if (!content.trim() || isSubmitting) return;
+    setIsSubmitting(true);
+    setErrorMessage("");
+    try {
+      await onSave({ title, content });
+      setTitle("");
+      setContent("");
+    } catch (err) {
+      setErrorMessage(
+        err?.message || "Failed to save diary entry. Please try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleBackClick = () => {
+    setIsEditing(false);
+    setIsConfirmingDelete(false);
+    setErrorMessage("");
     onBack();
   };
 
+  const handleStartEdit = () => {
+    if (!selectedEntry) return;
+    setTitle(selectedEntry.title || "");
+    setContent(selectedEntry.content || "");
+    setIsEditing(true);
+    setIsConfirmingDelete(false);
+    setErrorMessage("");
+  };
+
+  const handleCancelEdit = () => {
+    if (selectedEntry) {
+      setTitle(selectedEntry.title || "");
+      setContent(selectedEntry.content || "");
+    }
+    setIsEditing(false);
+    setErrorMessage("");
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!selectedEntry || isSavingEdit) return;
+    if (!content.trim()) {
+      setErrorMessage("Entry content cannot be empty.");
+      return;
+    }
+    setIsSavingEdit(true);
+    setErrorMessage("");
+    try {
+      await onUpdate(selectedEntry._id, { title, content });
+      setIsEditing(false);
+      setIsConfirmingDelete(false);
+    } catch (err) {
+      setErrorMessage(
+        err?.message || "Failed to update diary entry. Please try again.",
+      );
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
+
+  const handleRequestDelete = () => {
+    setIsConfirmingDelete(true);
+    setErrorMessage("");
+  };
+
+  const handleCancelDelete = () => {
+    setIsConfirmingDelete(false);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!selectedEntry || isDeleting) return;
+    setIsDeleting(true);
+    setErrorMessage("");
+    try {
+      await onDelete(selectedEntry._id);
+    } catch (err) {
+      setErrorMessage(
+        err?.message || "Failed to delete diary entry. Please try again.",
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   if (isViewing && selectedEntry) {
+    const deleteConfirmBar = isConfirmingDelete && (
+      <div className="delete-confirm-bar" role="alert">
+        <span className="delete-confirm-text">
+          Permanently delete this entry? This action cannot be undone.
+        </span>
+        <div className="delete-confirm-actions">
+          <button
+            type="button"
+            className="cancel-button"
+            onClick={handleCancelDelete}
+            disabled={isDeleting}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="confirm-delete-button"
+            onClick={handleConfirmDelete}
+            disabled={isDeleting}
+          >
+            {isDeleting ? "Deleting..." : "Confirm Delete"}
+          </button>
+        </div>
+      </div>
+    );
+
+    if (isEditing) {
+      return (
+        <div
+          className={`journal-display ${isDarkMode ? "dark-mode" : "light-mode"}`}
+        >
+          <form className="diary-inline-edit-form" onSubmit={handleSaveEdit}>
+            <div className="entry-actions-bar">
+              <button
+                type="button"
+                onClick={handleBackClick}
+                className="back-button"
+                disabled={isSavingEdit || isDeleting}
+              >
+                <ArrowLeft size={16} />
+                <span>Back</span>
+              </button>
+
+              <div className="entry-actions-group">
+                <button
+                  type="button"
+                  onClick={handleCancelEdit}
+                  className="cancel-button"
+                  disabled={isSavingEdit || isDeleting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="save-changes-button"
+                  disabled={isSavingEdit || isDeleting}
+                >
+                  {isSavingEdit ? "Saving..." : "Save Changes"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRequestDelete}
+                  className="delete-button"
+                  disabled={isSavingEdit || isDeleting}
+                >
+                  <Trash size={15} />
+                  <span>Delete</span>
+                </button>
+              </div>
+            </div>
+
+            {deleteConfirmBar}
+
+            {errorMessage && (
+              <div className="inline-error-message" role="alert">
+                {errorMessage}
+              </div>
+            )}
+
+            <div className="inline-edit-header-field">
+              <input
+                type="text"
+                aria-label="Entry title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Enter your title here..."
+                className="inline-edit-title-input"
+                disabled={isSavingEdit || isDeleting}
+              />
+              <div className="entry-date inline-edit-date">
+                {formatDateTime(selectedEntry.createdAt)}
+              </div>
+            </div>
+
+            <textarea
+              aria-label="Entry content"
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Write your diary entry here..."
+              className="inline-edit-content-input"
+              rows={14}
+              disabled={isSavingEdit || isDeleting}
+              required
+            />
+          </form>
+        </div>
+      );
+    }
+
     return (
       <div
         className={`journal-display ${isDarkMode ? "dark-mode" : "light-mode"}`}
       >
-        <button onClick={handleBackClick} className="back-button">
-          <ArrowLeft size={16} />
-          <span>Back</span>
-        </button>
+        <div className="entry-actions-bar">
+          <button
+            type="button"
+            onClick={handleBackClick}
+            className="back-button"
+            disabled={isDeleting}
+          >
+            <ArrowLeft size={16} />
+            <span>Back</span>
+          </button>
+
+          <div className="entry-actions-group">
+            <button
+              type="button"
+              onClick={handleStartEdit}
+              className="edit-button"
+              disabled={isDeleting}
+            >
+              <Pencil size={15} />
+              <span>Edit</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleRequestDelete}
+              className="delete-button"
+              disabled={isDeleting}
+            >
+              <Trash size={15} />
+              <span>Delete</span>
+            </button>
+          </div>
+        </div>
+
+        {deleteConfirmBar}
+
+        {errorMessage && (
+          <div className="inline-error-message" role="alert">
+            {errorMessage}
+          </div>
+        )}
 
         <h1 className="entry-title">{selectedEntry.title || "Untitled"}</h1>
 
@@ -177,30 +460,50 @@ const DiaryForm = ({ onSave, selectedEntry, onBack, isDarkMode }) => {
       className={`diary-form ${isDarkMode ? "dark-mode" : "light-mode"}`}
       onSubmit={handleSubmit}
     >
+      {errorMessage && (
+        <div className="inline-error-message" role="alert">
+          {errorMessage}
+        </div>
+      )}
+
       <input
         type="text"
+        aria-label="Entry title"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="Enter your title here..."
         className="diary-title-input"
+        disabled={isSubmitting}
       />
 
       <textarea
+        aria-label="Entry content"
         value={content}
         onChange={(e) => setContent(e.target.value)}
         placeholder="Write your diary entry here..."
         className="diary-content-input"
+        disabled={isSubmitting}
         required
       />
 
-      <button type="submit" className="submit-button">
-        Submit Entry
+      <button
+        type="submit"
+        className="submit-button"
+        disabled={isSubmitting}
+      >
+        {isSubmitting ? "Saving..." : "Submit Entry"}
       </button>
     </form>
   );
 };
 
-const DiarySidebar = ({ entries, onSelectEntry, isDarkMode }) => {
+const DiarySidebar = ({
+  entries,
+  selectedEntryId,
+  onSelectEntry,
+  isDarkMode,
+  loadError,
+}) => {
   const formatDateTime = (dateStr) => {
     const date = new Date(dateStr);
     const day = date.getDate().toString().padStart(2, "0");
@@ -217,13 +520,19 @@ const DiarySidebar = ({ entries, onSelectEntry, isDarkMode }) => {
     >
       <h1 className="entries-title">My Diary Entries</h1>
 
-      {entries.length === 0 ? (
+      {loadError && (
+        <p className="inline-error-message sidebar-error" role="alert">
+          {loadError}
+        </p>
+      )}
+
+      {entries.length === 0 && !loadError ? (
         <p className="no-entries-message">No entries yet. Start writing!</p>
       ) : (
         entries.map((entry) => (
           <div
             key={entry._id}
-            className="journal-entry"
+            className={`journal-entry ${selectedEntryId === entry._id ? "active" : ""}`}
             onClick={() => onSelectEntry(entry)}
           >
             <h3 className="entry-item-title">{entry.title || "Untitled"}</h3>
@@ -239,6 +548,7 @@ const DiaryApp = () => {
   const navigate = useNavigate();
   const [entries, setEntries] = useState([]);
   const [selectedEntry, setSelectedEntry] = useState(null);
+  const [loadError, setLoadError] = useState("");
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [isSidebarVisible, setIsSidebarVisible] = useState(false);
   const [isMobileView, setIsMobileView] = useState(false);
@@ -265,24 +575,32 @@ const DiaryApp = () => {
       setIsDarkMode(true);
     }
 
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const data = await getDiaryEntries();
+        if (!cancelled) {
+          setEntries(Array.isArray(data) ? data : []);
+          setLoadError("");
+        }
+      } catch (err) {
+        console.error("Failed to load diary entries", err);
+        if (!cancelled) {
+          setLoadError(
+            "Could not load diary entries. Please make sure you're logged in.",
+          );
+        }
+      }
+    })();
+
     return () => {
+      cancelled = true;
       document.body.classList.remove("dark-mode", "light-mode");
       document.body.removeAttribute("data-theme");
       document.body.style.backgroundColor = "";
       document.body.style.color = "";
     };
-
-    (async () => {
-      try {
-        const data = await getDiaryEntries();
-        setEntries(data);
-      } catch (err) {
-        console.error("Failed to load diary entries", err);
-        alert(
-          "Could not load diary entries. Please make sure you're logged in.",
-        );
-      }
-    })();
   }, []);
 
   const toggleTheme = () => {
@@ -299,28 +617,46 @@ const DiaryApp = () => {
   };
 
   const handleSaveEntry = async ({ title, content }) => {
-    try {
-      const token = localStorage.getItem("token");
-      const data = await createDiaryEntry({ title, content });
-      setEntries([data.diaryEntry, ...entries]);
-      setSelectedEntry(null);
-      if (isMobileView) {
-        setIsSidebarVisible(false);
-      }
-      const auraRes = await fetch(
-        `${import.meta.env.VITE_REACT_APP_BACKEND_BASEURL}/api/aura/update`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-      const auraData = await auraRes.json();
-      console.log("Updated aura/personality:", auraData.personality);
-    } catch (err) {
-      console.error("Failed to create entry or update aura", err);
-      alert("Something went wrong. Please try again.");
+    const token = localStorage.getItem("token");
+    const data = await createDiaryEntry({ title, content });
+    setEntries((prev) => [data.diaryEntry, ...prev]);
+    setSelectedEntry(null);
+    if (isMobileView) {
+      setIsSidebarVisible(false);
+    }
+
+    fetch(`${import.meta.env.VITE_REACT_APP_BACKEND_BASEURL}/api/aura/update`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((auraData) => {
+        if (auraData?.personality) {
+          console.log("Updated aura/personality:", auraData.personality);
+        }
+      })
+      .catch((err) => {
+        console.error("Background aura update failed", err);
+      });
+  };
+
+  const handleUpdateEntry = async (id, { title, content }) => {
+    const data = await updateDiaryEntry(id, { title, content });
+    const updated = data.diaryEntry;
+    setEntries((prev) =>
+      prev.map((entry) => (entry._id === id ? updated : entry)),
+    );
+    setSelectedEntry(updated);
+  };
+
+  const handleDeleteEntry = async (id) => {
+    await deleteDiaryEntry(id);
+    setEntries((prev) => prev.filter((entry) => entry._id !== id));
+    setSelectedEntry(null);
+    if (isMobileView) {
+      setIsSidebarVisible(false);
     }
   };
 
@@ -363,8 +699,10 @@ const DiaryApp = () => {
           >
             <DiarySidebar
               entries={entries}
+              selectedEntryId={selectedEntry?._id}
               onSelectEntry={handleSelectEntry}
               isDarkMode={isDarkMode}
+              loadError={loadError}
             />
           </div>
 
@@ -373,6 +711,8 @@ const DiaryApp = () => {
           >
             <DiaryForm
               onSave={handleSaveEntry}
+              onUpdate={handleUpdateEntry}
+              onDelete={handleDeleteEntry}
               selectedEntry={selectedEntry}
               onBack={handleBack}
               isDarkMode={isDarkMode}
@@ -384,14 +724,18 @@ const DiaryApp = () => {
           <div className="diary-sidebar">
             <DiarySidebar
               entries={entries}
+              selectedEntryId={selectedEntry?._id}
               onSelectEntry={handleSelectEntry}
               isDarkMode={isDarkMode}
+              loadError={loadError}
             />
           </div>
 
           <div className="diary-main-content">
             <DiaryForm
               onSave={handleSaveEntry}
+              onUpdate={handleUpdateEntry}
+              onDelete={handleDeleteEntry}
               selectedEntry={selectedEntry}
               onBack={handleBack}
               isDarkMode={isDarkMode}
