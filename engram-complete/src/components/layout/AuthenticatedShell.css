@@ -1,0 +1,291 @@
+.auth-shell {
+  --shell-bg: #131315;
+  --shell-surface: #1b1b1d;
+  --shell-surface-hover: #242427;
+  --shell-border: #323336;
+  --shell-text: #ffffff;
+  --shell-text-muted: #c4c7c8;
+  --shell-active-bg: #ffffff;
+  --shell-active-text: #18181b;
+  --shell-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background-color: var(--shell-bg);
+  color: var(--shell-text);
+  font-family: var(--font-claude-sans, "Plus Jakarta Sans", "Inter", system-ui, sans-serif);
+}
+
+.auth-shell.light-mode {
+  --shell-bg: #ffffff;
+  --shell-surface: #f4f4f5;
+  --shell-surface-hover: #e4e4e7;
+  --shell-border: #e4e4e7;
+  --shell-text: #111111;
+  --shell-text-muted: #52525b;
+  --shell-active-bg: #111111;
+  --shell-active-text: #ffffff;
+  --shell-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+}
+
+.auth-shell-fixed {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+.auth-shell-scroll {
+  min-height: 100dvh;
+}
+
+.auth-shell-header {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  width: 100%;
+  flex-shrink: 0;
+  background-color: var(--shell-bg);
+  border-bottom: 1px solid var(--shell-border);
+}
+
+.auth-shell-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  height: 64px;
+  padding: 0 28px;
+  width: 100%;
+}
+
+.auth-shell-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--shell-text);
+  justify-self: start;
+  transition: opacity 0.2s ease;
+}
+
+.auth-shell-brand:hover {
+  opacity: 0.85;
+}
+
+.auth-shell-brand-icon {
+  flex-shrink: 0;
+}
+
+.auth-shell-brand-text {
+  font-family: var(--font-claude-serif, "Lora", Georgia, serif);
+  font-size: 1.35rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1;
+}
+
+.auth-shell-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9999px;
+  background-color: var(--shell-surface);
+  border: 1px solid var(--shell-border);
+}
+
+.auth-shell-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 16px;
+  border-radius: 9999px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--shell-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.auth-shell-tab:hover {
+  color: var(--shell-text);
+}
+
+.auth-shell-tab.active {
+  background-color: var(--shell-active-bg);
+  color: var(--shell-active-text);
+  font-weight: 600;
+}
+
+.auth-shell-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: end;
+}
+
+.auth-shell-theme-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--shell-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.auth-shell-theme-btn:hover {
+  background-color: var(--shell-surface-hover);
+  color: var(--shell-text);
+}
+
+.auth-shell-account {
+  position: relative;
+}
+
+.auth-shell-account-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px 0 14px;
+  border-radius: 9999px;
+  background-color: var(--shell-surface);
+  border: 1px solid var(--shell-border);
+  color: var(--shell-text);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.auth-shell-account-btn:hover,
+.auth-shell-account-btn.open {
+  background-color: var(--shell-surface-hover);
+}
+
+.auth-shell-account-name {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-shell-chevron {
+  color: var(--shell-text-muted);
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+.auth-shell-chevron.rotated {
+  transform: rotate(180deg);
+}
+
+.auth-shell-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 196px;
+  padding: 6px 0;
+  border-radius: 10px;
+  background-color: var(--shell-surface);
+  border: 1px solid var(--shell-border);
+  box-shadow: var(--shell-shadow);
+  z-index: 250;
+}
+
+.auth-shell-menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 9px 16px;
+  background: transparent;
+  border: none;
+  color: var(--shell-text-muted);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.auth-shell-menu-item:hover {
+  background-color: var(--shell-surface-hover);
+  color: var(--shell-text);
+}
+
+.auth-shell-menu-divider {
+  height: 1px;
+  margin: 6px 0;
+  background-color: var(--shell-border);
+}
+
+.auth-shell-mobile-nav {
+  display: none;
+}
+
+.auth-shell-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.auth-shell-fixed .auth-shell-body {
+  overflow: hidden;
+}
+
+@media (max-width: 768px) {
+  .auth-shell-bar {
+    grid-template-columns: 1fr auto;
+    height: 52px;
+    padding: 0 14px;
+    gap: 10px;
+  }
+
+  .auth-shell-brand-text {
+    font-size: 1.2rem;
+  }
+
+  .auth-shell-switcher-desktop {
+    display: none;
+  }
+
+  .auth-shell-mobile-nav {
+    display: flex;
+    justify-content: center;
+    padding: 0 12px 10px;
+  }
+
+  .auth-shell-switcher-mobile {
+    width: 100%;
+    max-width: 420px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+
+  .auth-shell-switcher-mobile .auth-shell-tab {
+    padding: 6px 8px;
+    font-size: 0.8rem;
+    text-align: center;
+  }
+
+  .auth-shell-account-name {
+    max-width: 90px;
+  }
+}
+
+@media (max-width: 380px) {
+  .auth-shell-switcher-mobile .auth-shell-tab {
+    padding: 6px 4px;
+    font-size: 0.75rem;
+  }
+}

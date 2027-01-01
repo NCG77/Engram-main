@@ -1,12 +1,12 @@
 import React, { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useOutletContext } from "react-router-dom";
 import "./ChatInterface.css";
 
 const QUALITY_METRICS = [
   {
     key: "humanFidelity",
     label: "Personality match",
-    hint: "Your trait ratings of how much the twin sounded like you",
+    hint: "Your trait ratings of how much your AI Companion sounded like you",
   },
   {
     key: "humanLikeness",
@@ -54,7 +54,7 @@ function AccuracyBreakdown({ accuracy }) {
         <span className={`accuracy-overall-score ${qualityTone(overall)}`}>
           {overall.toFixed(1)}%
         </span>
-        <span className="accuracy-overall-label">twin quality</span>
+        <span className="accuracy-overall-label">companion match</span>
       </div>
       {!hasSignal ? (
         <p className="accuracy-empty">
@@ -93,20 +93,12 @@ function AccuracyBreakdown({ accuracy }) {
 }
 
 const ChatInterface = () => {
+  const outletContext = useOutletContext() || {};
+  const isDarkMode = outletContext.isDarkMode ?? true;
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [personality, setPersonality] = useState(null);
-  const [isDarkMode, setIsDarkMode] = useState(true);
-
-  useEffect(() => {
-    return () => {
-      document.body.removeAttribute("data-theme");
-      document.body.classList.remove("dark-mode", "light-mode");
-      document.body.style.backgroundColor = "";
-      document.body.style.color = "";
-    };
-  }, []);
 
   const [showWelcome, setShowWelcome] = useState(true);
   const [error, setError] = useState(null);
@@ -182,7 +174,7 @@ const ChatInterface = () => {
         }
       } catch (err) {
         console.error("Error loading personality:", err);
-        setError("Could not load your digital twin. Server might be down.");
+        setError("Could not load your AI Companion. Server might be down.");
       }
     };
 
@@ -232,14 +224,10 @@ const ChatInterface = () => {
     fetchHistory();
   }, [baseUrl]);
 
-  // Auto-scroll & Theme
+  // Auto-scroll
   useEffect(() => {
     scrollToBottom();
   }, [messages, loading]);
-
-  useEffect(() => {
-    document.body.setAttribute("data-theme", isDarkMode ? "dark" : "light");
-  }, [isDarkMode]);
 
   const scrollToBottom = () => {
     setTimeout(() => {
@@ -378,8 +366,6 @@ const ChatInterface = () => {
     }
   };
 
-  const toggleTheme = () => setIsDarkMode(!isDarkMode);
-
   const rateLikeness = async (overallLikeness, index) => {
     const token = localStorage.getItem("token");
     if (!token) return;
@@ -501,30 +487,12 @@ const ChatInterface = () => {
       {/* Sidebar */}
       <aside className={`sidebar ${isSidebarOpen ? "open" : ""}`}>
         <div className="sidebar-header">
-          <button
-            className="sidebar-back-btn"
-            onClick={() => navigate("/new_page")}
-            title="Back to Workspace"
-            aria-label="Back to Workspace"
-          >
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M19 12H5M12 19l-7-7 7-7" />
-            </svg>
-            <span>Workspace</span>
-          </button>
+          <h2>Conversations</h2>
           <div className="sidebar-icons">
             <button
               className="mobile-close-btn"
               onClick={() => setIsSidebarOpen(false)}
+              aria-label="Close conversations"
             >
               <svg
                 width="18"
@@ -652,6 +620,7 @@ const ChatInterface = () => {
             <button
               className="hamburger-btn icon-btn"
               onClick={() => setIsSidebarOpen(true)}
+              aria-label="Open conversations"
             >
               <svg
                 width="20"
@@ -667,22 +636,14 @@ const ChatInterface = () => {
               </svg>
             </button>
           </div>
-          <div
-            className="top-bar-center hide-mobile"
-            onClick={() => navigate("/new_page")}
-            style={{ cursor: "pointer" }}
-            title="Engram Workspace"
-          >
-            <h1>Engram</h1>
-          </div>
-          <div className="top-bar-right ">
+          <div className="top-bar-right">
             <div className="twin-quality-wrap">
               <button
                 className={`twin-quality-btn ${showAccuracy ? "open" : ""}`}
                 onClick={() => setShowAccuracy((open) => !open)}
-                title="How well this twin matches you"
+                title="How well your AI Companion matches you"
               >
-                Twin {(Number(accuracy.overallScore) || 0).toFixed(0)}%
+                Companion Match {(Number(accuracy.overallScore) || 0).toFixed(0)}%
               </button>
               {showAccuracy && (
                 <div className="twin-quality-panel">
@@ -690,63 +651,6 @@ const ChatInterface = () => {
                 </div>
               )}
             </div>
-            <button
-              className="diary-btn"
-              onClick={() => navigate("/diary")}
-              title="Head to Diary"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-              </svg>
-              <span>Diary</span>
-            </button>
-            <button
-              className="icon-btn"
-              onClick={toggleTheme}
-              title="Toggle Theme"
-            >
-              {isDarkMode ? (
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <circle cx="12" cy="12" r="5" />
-                  <line x1="12" y1="1" x2="12" y2="3" />
-                  <line x1="12" y1="21" x2="12" y2="23" />
-                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-                  <line x1="1" y1="12" x2="3" y2="12" />
-                  <line x1="21" y1="12" x2="23" y2="12" />
-                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-                </svg>
-              ) : (
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                </svg>
-              )}
-            </button>
           </div>
         </header>
 
@@ -756,7 +660,7 @@ const ChatInterface = () => {
               <div className="empty-state">
                 <h1 className="welcome-title">Engram</h1>
                 <p className="welcome-subtitle">
-                  Your personalized minimal AI companion
+                  Your personalized minimal AI Companion
                 </p>
                 <div className="trait-chips">
                   <span className="chip">
@@ -784,7 +688,7 @@ const ChatInterface = () => {
                   {message.role === "assistant" && (
                     <div className="message-header">
                       <span className="model-tag">
-                        engram/personality-model
+                        AI Companion
                       </span>
                     </div>
                   )}
@@ -908,7 +812,7 @@ const ChatInterface = () => {
                 <div className="message-card">
                   <div className="message-header">
                     <span className="model-tag">
-                      engram/personality-model:thinking
+                      AI Companion · Thinking...
                     </span>
                   </div>
                   <div className="thinking-dots">

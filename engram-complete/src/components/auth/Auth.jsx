@@ -87,7 +87,7 @@ const Auth = () => {
       if (response.ok) {
         localStorage.setItem("token", data.token);
         localStorage.setItem("userName", data.name);
-        navigate("/new_page");
+        navigate("/workspace");
       } else {
         setMessage(data.message || "Login failed.");
         setMessageType("error");

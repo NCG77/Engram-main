@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import './new_page.css';
 
 class Pixel {
@@ -329,7 +329,8 @@ if (typeof window !== 'undefined') {
 }
 
 const NewPage = () => {
-  const navigate = useNavigate();
+  const outletContext = useOutletContext() || {};
+  const isDarkMode = outletContext.isDarkMode ?? true;
   const [userName, setUserName] = useState('');
 
   useEffect(() => {
@@ -339,33 +340,8 @@ const NewPage = () => {
     }
   }, []);
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('userName');
-    navigate('/');
-  };
-
   return (
-    <div className="new-page-container">
-      {/* Top Monochrome Navigation */}
-      <header className="new-page-nav">
-        <Link to="/new_page" className="new-page-logo" title="Engram Workspace">
-          Engram
-        </Link>
-
-        <div className="new-page-nav-right">
-          {userName && (
-            <div className="user-pill">
-              <span className="user-dot"></span>
-              <span className="user-name">{userName}</span>
-            </div>
-          )}
-          <button className="nav-logout-btn" onClick={handleLogout}>
-            Sign Out
-          </button>
-        </div>
-      </header>
-
+    <div className={`new-page-container ${isDarkMode ? 'dark-mode' : 'light-mode'}`}>
       {/* Main Content Area */}
       <main className="new-page-content">
         <div className="hero-header">
@@ -374,19 +350,19 @@ const NewPage = () => {
           </h1>
           <p className="hero-subtitle">
             Select an environment below to chronicle your private reflections or
-            engage in dialogue with your evolving AI companion.
+            engage in dialogue with your evolving AI Companion.
           </p>
         </div>
 
         {/* The Hub Cards */}
         <div className="cards-grid">
-          {/* Card 1: Replica */}
+          {/* Card 1: AI Companion */}
           <Link to="/chat" className="workspace-card-link">
             <div className="workspace-card" style={{ '--active-color': '#ffffff' }}>
               <PixelCanvasDOM
                 gap="14"
                 speed="14"
-                colors="#ffffff, #e4e4e7, #a1a1aa, #52525b"
+                colors={isDarkMode ? "#ffffff, #e4e4e7, #a1a1aa, #52525b" : "#18181b, #3f3f46, #71717a, #a1a1aa"}
                 noFocus={false}
               />
               <div className="card-inner">
@@ -409,16 +385,16 @@ const NewPage = () => {
                 </div>
 
                 <div className="card-body">
-                  <h2 className="card-title">Replica</h2>
+                  <h2 className="card-title">AI Companion</h2>
                   <p className="card-desc">
-                    Converse with your AI replica trained on your personal OCEAN
+                    Converse with your AI Companion trained on your personal OCEAN
                     profile. Test its memory of past reflections and witness your
                     authentic digital voice.
                   </p>
                 </div>
 
                 <div className="card-footer">
-                  <span className="card-action-text">Launch Replica</span>
+                  <span className="card-action-text">Open AI Companion</span>
                   <span className="card-arrow">
                     <svg
                       width="16"
