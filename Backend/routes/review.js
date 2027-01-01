@@ -2,16 +2,12 @@ const express = require("express");
 const router = express.Router();
 const Review = require("../models/Review");
 const authenticateUser = require("../middleware/authmiddleware");
-const { recomputeAccuracy } = require("../controllers/accuracyservice");
+const {
+  recomputeAccuracy,
+  formatAccuracyResponse,
+} = require("../controllers/accuracyservice");
+const { OCEAN_TRAITS } = require("../services/personaEval");
 const { isValidObjectId } = require("../utils/date");
-
-const REQUIRED_TRAITS = [
-  "openness",
-  "conscientiousness",
-  "extraversion",
-  "agreeableness",
-  "neuroticism",
-];
 
 function readOptionalRating(value) {
   if (value === undefined || value === null || value === "") return undefined;
@@ -35,7 +31,7 @@ router.post("/", authenticateUser, async (req, res) => {
     let normalizedRatings;
     if (ratings && typeof ratings === "object") {
       normalizedRatings = {};
-      for (const trait of REQUIRED_TRAITS) {
+      for (const trait of OCEAN_TRAITS) {
         if (ratings[trait] === undefined || ratings[trait] === null) continue;
         const value = Number(ratings[trait]);
         if (Number.isNaN(value) || value < 0 || value > 10) {
@@ -69,14 +65,7 @@ router.post("/", authenticateUser, async (req, res) => {
     res.status(201).json({
       message: "Review saved",
       reviewId: review._id,
-      accuracy: accuracy
-        ? {
-            overallScore: accuracy.overallScore,
-            breakdown: accuracy.breakdown || {},
-            sampleCounts: accuracy.sampleCounts || { reviews: 0, turns: 0 },
-            method: accuracy.method || "composite-v1",
-          }
-        : null,
+      accuracy: formatAccuracyResponse(accuracy),
     });
   } catch (err) {
     console.error("Review save error:", err);

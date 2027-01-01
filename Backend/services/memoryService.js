@@ -50,9 +50,13 @@ function cosineSimilarity(tfA, tfB) {
   return dot / (Math.sqrt(normA) * Math.sqrt(normB));
 }
 
-function recencyScore(createdAt, now = Date.now()) {
+function recencyScore(
+  createdAt,
+  now = Date.now(),
+  halfLifeDays = RECENCY_HALF_LIFE_DAYS,
+) {
   const ageDays = Math.max(0, (now - new Date(createdAt).getTime()) / 86400000);
-  return Math.exp((-Math.LN2 * ageDays) / RECENCY_HALF_LIFE_DAYS);
+  return Math.exp((-Math.LN2 * ageDays) / halfLifeDays);
 }
 
 function snippet(text) {

@@ -4,6 +4,7 @@ const {
   extractPersonalityFromEntries,
   mergePersonality,
 } = require("../TextExtraction/Extractor");
+const { getGroqApiKey } = require("../utils/Client");
 
 const FALLBACK_PERSONALITY = {
   Openness: { Description: "Curious and open to new experiences." },
@@ -36,7 +37,7 @@ async function updateAuraForUser(userId) {
     }));
 
     const previous = await Aura.findOne({ userId });
-    const apiKey = process.env.API || process.env.GROQ_API_KEY;
+    const apiKey = getGroqApiKey();
 
     let extracted;
     try {
