@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const Aura = require("../models/Aura");
 const User = require("../models/User");
 const TurnEval = require("../models/TurnEval");
@@ -154,6 +155,7 @@ async function sendMessage(req, res) {
     ];
 
     const aiReply = await callGroqChat(apiMessages, apiKey);
+    const messageId = crypto.randomUUID();
     const turnScores = evaluateTurn(aiReply, memories);
 
     let accuracy = null;
@@ -171,6 +173,7 @@ async function sendMessage(req, res) {
     }
 
     return res.status(200).json({
+      messageId,
       assistantMessage: aiReply,
       turnScores,
       accuracy: accuracy

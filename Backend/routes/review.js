@@ -22,8 +22,14 @@ function readOptionalRating(value) {
 
 router.post("/", authenticateUser, async (req, res) => {
   try {
-    const { ratings, thoughtsFeedback, comments, overallLikeness, sessionId } =
-      req.body;
+    const {
+      ratings,
+      thoughtsFeedback,
+      comments,
+      overallLikeness,
+      sessionId,
+      messageId,
+    } = req.body;
 
     const likeness = readOptionalRating(overallLikeness);
     if (overallLikeness !== undefined && Number.isNaN(likeness)) {
@@ -56,14 +62,60 @@ router.post("/", authenticateUser, async (req, res) => {
       });
     }
 
-    const review = await Review.create({
-      user: req.userId,
-      sessionId: sessionId && isValidObjectId(sessionId) ? sessionId : undefined,
-      ratings: normalizedRatings,
-      overallLikeness: likeness,
-      thoughtsFeedback,
-      comments,
-    });
+    const validSessionId =
+      sessionId && isValidObjectId(sessionId) ? sessionId : undefined;
+    const normalizedMessageId =
+      typeof messageId === "string" && messageId.trim()
+        ? messageId.trim().slice(0, 128)
+        : undefined;
+
+    let review;
+    if (normalizedMessageId) {
+      const filter = {
+        user: req.userId,
+        messageId: normalizedMessageId,
+        ...(validSessionId
+          ? { sessionId: validSessionId }
+          : { sessionId: { $exists: false } }),
+      };
+
+      const setFields = {
+        createdAt: new Date(),
+      };
+      if (validSessionId) setFields.sessionId = validSessionId;
+      if (normalizedRatings) setFields.ratings = normalizedRatings;
+      if (likeness !== undefined) setFields.overallLikeness = likeness;
+      if (thoughtsFeedback !== undefined) {
+        setFields.thoughtsFeedback = thoughtsFeedback;
+      }
+      if (comments !== undefined) setFields.comments = comments;
+
+      review = await Review.findOneAndUpdate(
+        filter,
+        {
+          $set: setFields,
+          $setOnInsert: {
+            user: req.userId,
+            messageId: normalizedMessageId,
+          },
+        },
+        {
+          upsert: true,
+          new: true,
+          setDefaultsOnInsert: true,
+          runValidators: true,
+        },
+      );
+    } else {
+      review = await Review.create({
+        user: req.userId,
+        sessionId: validSessionId,
+        ratings: normalizedRatings,
+        overallLikeness: likeness,
+        thoughtsFeedback,
+        comments,
+      });
+    }
 
     const accuracy = await recomputeAccuracy(req.userId);
     res.status(201).json({

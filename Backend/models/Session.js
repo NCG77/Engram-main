@@ -22,6 +22,8 @@ const sessionSchema = new mongoose.Schema(
       {
         role: { type: String, enum: ["user", "assistant"], required: true },
         content: { type: String, required: true },
+        messageId: { type: String, trim: true },
+        ratedLikeness: { type: Number, min: 0, max: 10 },
       },
     ],
   },

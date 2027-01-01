@@ -15,10 +15,29 @@ function sanitizeMessages(messages) {
         ALLOWED_ROLES.has(message.role) &&
         typeof message.content === "string",
     )
-    .map((message) => ({
-      role: message.role,
-      content: message.content,
-    }));
+    .map((message) => {
+      const sanitized = {
+        role: message.role,
+        content: message.content,
+      };
+
+      if (typeof message.messageId === "string" && message.messageId.trim()) {
+        sanitized.messageId = message.messageId.trim().slice(0, 128);
+      }
+
+      if (
+        message.ratedLikeness !== undefined &&
+        message.ratedLikeness !== null &&
+        message.ratedLikeness !== ""
+      ) {
+        const rated = Number(message.ratedLikeness);
+        if (Number.isFinite(rated) && rated >= 0 && rated <= 10) {
+          sanitized.ratedLikeness = rated;
+        }
+      }
+
+      return sanitized;
+    });
 }
 
 router.get("/", authMiddleware, async (req, res) => {
