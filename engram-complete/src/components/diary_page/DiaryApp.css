@@ -194,6 +194,106 @@
   color: var(--light-text-secondary);
 }
 
+.sidebar-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  font-size: 0.9rem;
+  font-family: "Roboto Mono", monospace;
+}
+
+.dark-mode .sidebar-loading {
+  color: var(--dark-text-secondary);
+}
+
+.light-mode .sidebar-loading {
+  color: var(--light-text-secondary);
+}
+
+.sidebar-loading-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: currentColor;
+  animation: diary-pulse 1.2s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+@keyframes diary-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+.sidebar-error-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  border: 1px solid;
+  font-family: "Roboto Mono", monospace;
+}
+
+.dark-mode .sidebar-error-panel {
+  background-color: rgba(147, 0, 10, 0.2);
+  border-color: #93000a;
+  color: #f3e8e8;
+}
+
+.light-mode .sidebar-error-panel {
+  background-color: #fef2f2;
+  border-color: #dc2626;
+  color: #7f1d1d;
+}
+
+.sidebar-error-text {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.sidebar-retry-button {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid;
+  background: transparent;
+  font-size: 0.8rem;
+  font-weight: 500;
+  font-family: "Roboto Mono", monospace;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.dark-mode .sidebar-retry-button {
+  border-color: rgba(255, 255, 255, 0.75);
+  color: var(--dark-text);
+}
+
+.dark-mode .sidebar-retry-button:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.light-mode .sidebar-retry-button {
+  border-color: #991b1b;
+  color: #991b1b;
+}
+
+.light-mode .sidebar-retry-button:hover {
+  background-color: rgba(153, 27, 27, 0.08);
+}
+
 .journal-entry {
   padding: 15px;
   border-bottom: 1px solid;
@@ -273,7 +373,7 @@
   flex-direction: column;
   gap: 20px;
   position: relative;
-  padding: 20px;
+  padding: 56px 20px 20px;
 }
 
 .diary-title-input {
@@ -282,7 +382,7 @@
   border-radius: 8px;
   width: 100%;
   transition: all 0.3s ease;
-  margin-bottom: 20px;
+  margin-bottom: 0;
   border: 1px solid;
   font-family: "Roboto Mono", monospace;
 }
@@ -305,10 +405,11 @@
   border-radius: 8px;
   width: 100%;
   flex: 1;
+  min-height: 220px;
   resize: none;
   transition: all 0.3s ease;
   font-family: "Roboto Mono", monospace;
-  margin-bottom: 70px;
+  margin-bottom: 0;
   border: 1px solid;
   line-height: 1.6;
 }
@@ -343,16 +444,100 @@
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
 }
 
+.diary-status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  border: 1px solid;
+  font-family: "Roboto Mono", monospace;
+}
+
+.diary-status-text {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.dark-mode .diary-error-banner {
+  background-color: rgba(147, 0, 10, 0.22);
+  border-color: #93000a;
+  color: #e5e2e1;
+}
+
+.light-mode .diary-error-banner {
+  background-color: #fef2f2;
+  border-color: #dc2626;
+  color: #7f1d1d;
+}
+
+.dark-mode .diary-success-banner {
+  background-color: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #d1fae5;
+}
+
+.light-mode .diary-success-banner {
+  background-color: #ecfdf5;
+  border-color: #10b981;
+  color: #065f46;
+}
+
+.banner-retry-button {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid;
+  background: transparent;
+  font-size: 0.825rem;
+  font-weight: 500;
+  font-family: "Roboto Mono", monospace;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.dark-mode .banner-retry-button {
+  border-color: var(--dark-text);
+  color: var(--dark-text);
+}
+
+.dark-mode .banner-retry-button:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.light-mode .banner-retry-button {
+  border-color: #991b1b;
+  color: #991b1b;
+}
+
+.light-mode .banner-retry-button:hover:not(:disabled) {
+  background-color: rgba(153, 27, 27, 0.08);
+}
+
+.banner-retry-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.diary-form-actions {
+  display: flex;
+  align-items: center;
+  padding-top: 2px;
+}
+
 .submit-button {
   padding: 12px 24px;
   border: none;
   border-radius: 8px;
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 500;
+  font-family: "Roboto Mono", monospace;
   cursor: pointer;
-  transition: all 0.3s ease;
-  position: relative;
-  bottom: 20px;
+  transition: all 0.2s ease;
 }
 
 .dark-mode .submit-button {
@@ -365,12 +550,17 @@
   color: var(--light-bg);
 }
 
-.dark-mode .submit-button:hover {
-  background-color: rgba(255, 255, 255, 0.8);
+.dark-mode .submit-button:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.85);
 }
 
-.light-mode .submit-button:hover {
-  background-color: rgba(0, 0, 0, 0.8);
+.light-mode .submit-button:hover:not(:disabled) {
+  background-color: rgba(0, 0, 0, 0.85);
+}
+
+.submit-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .journal-display {
@@ -556,10 +746,13 @@
   }
 
   .mobile-view .submit-button {
-    bottom: 10px;
-    right: 10px;
     padding: 10px 20px;
     font-size: 0.9rem;
+  }
+
+  .mobile-view .diary-status-banner {
+    padding: 12px 14px;
+    gap: 12px;
   }
 }
 

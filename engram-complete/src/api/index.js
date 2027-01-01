@@ -4,6 +4,26 @@ function getAuthHeader() {
   const token = localStorage.getItem("token");
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
+async function parseErrorMessage(res, fallbackMessage) {
+  try {
+    const contentType = res.headers.get("content-type") || "";
+    if (contentType.includes("application/json")) {
+      const data = await res.json();
+      if (data && typeof data === "object") {
+        return data.error || data.message || fallbackMessage;
+      }
+      return fallbackMessage;
+    }
+    const text = (await res.text()).trim();
+    if (text && !text.startsWith("<")) {
+      return text;
+    }
+  } catch {
+    // Fall back to default message if error body cannot be parsed
+  }
+  return fallbackMessage;
+}
+
 export const getDiaryEntries = async () => {
   const res = await fetch(`${BASE_URL}`, {
     headers: {
@@ -11,8 +31,14 @@ export const getDiaryEntries = async () => {
       ...getAuthHeader(),
     },
   });
-  if (!res.ok) throw new Error("Failed to fetch diary entries");
-  return res.json(); 
+  if (!res.ok) {
+    const message = await parseErrorMessage(
+      res,
+      "Failed to fetch diary entries",
+    );
+    throw new Error(message);
+  }
+  return res.json();
 };
 export const createDiaryEntry = async ({ title, content }) => {
   const res = await fetch(`${BASE_URL}/create`, {
@@ -24,10 +50,13 @@ export const createDiaryEntry = async ({ title, content }) => {
     body: JSON.stringify({ title, content }),
   });
   if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error || "Failed to create diary entry");
+    const message = await parseErrorMessage(
+      res,
+      "Failed to create diary entry",
+    );
+    throw new Error(message);
   }
-  return res.json(); 
+  return res.json();
 };
 export const deleteDiaryEntry = async (id) => {
   const res = await fetch(`${BASE_URL}/${id}`, {
@@ -38,8 +67,11 @@ export const deleteDiaryEntry = async (id) => {
     },
   });
   if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error || "Failed to delete diary entry");
+    const message = await parseErrorMessage(
+      res,
+      "Failed to delete diary entry",
+    );
+    throw new Error(message);
   }
   return res.json();
 };
