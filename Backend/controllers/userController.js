@@ -1,7 +1,17 @@
 const crypto = require("crypto");
 const User = require("../models/User");
+const Diary = require("../models/diary");
+const Aura = require("../models/Aura");
+const Session = require("../models/Session");
+const Review = require("../models/Review");
+const Accuracy = require("../models/Accuracy");
+const TurnEval = require("../models/TurnEval");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const {
+  buildUserExportPayload,
+  formatExportAsMarkdown,
+} = require("../utils/dataPortability");
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
@@ -176,9 +186,117 @@ exports.getMe = async (req, res) => {
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
-    res.json(user);
+    const [diaryEntries, chatSessions, auraDoc] = await Promise.all([
+      Diary.countDocuments({ userId: req.userId }),
+      Session.countDocuments({ userId: req.userId }),
+      Aura.exists({ userId: req.userId }),
+    ]);
+
+    const userObj = typeof user.toObject === "function" ? user.toObject() : { ...user };
+    res.json({
+      ...userObj,
+      stats: {
+        diaryEntries,
+        chatSessions,
+        hasOceanProfile: Boolean(auraDoc),
+      },
+    });
   } catch (error) {
     console.error("Get profile error:", error.message);
     res.status(500).json({ error: "Failed to load profile" });
+  }
+};
+
+exports.exportUserData = async (req, res) => {
+  try {
+    const format = String(req.query.format || "json").toLowerCase().trim();
+    if (format !== "json" && format !== "markdown") {
+      return res.status(400).json({
+        message: 'Unsupported export format. Supported formats are "json" and "markdown".',
+      });
+    }
+
+    const user = await User.findById(req.userId)
+      .select("-password -passwordResetToken -passwordResetExpires")
+      .lean();
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const [diaries, sessions, aura, reviews, accuracies] = await Promise.all([
+      Diary.find({ userId: req.userId }).sort({ createdAt: -1 }).lean(),
+      Session.find({ userId: req.userId }).sort({ updatedAt: -1 }).lean(),
+      Aura.findOne({ userId: req.userId }).lean(),
+      Review.find({ user: req.userId }).sort({ createdAt: -1 }).lean(),
+      Accuracy.find({ userId: req.userId }).sort({ date: -1 }).lean(),
+    ]);
+
+    const payload = buildUserExportPayload({
+      user,
+      diaries,
+      sessions,
+      aura,
+      reviews,
+      accuracies,
+    });
+
+    const dateStamp = new Date().toISOString().slice(0, 10);
+
+    if (format === "markdown") {
+      const markdown = formatExportAsMarkdown(payload);
+      res.setHeader("Content-Type", "text/markdown; charset=utf-8");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="engram-export-${dateStamp}.md"`,
+      );
+      return res.status(200).send(markdown);
+    }
+
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="engram-export-${dateStamp}.json"`,
+    );
+    return res.status(200).send(JSON.stringify(payload, null, 2));
+  } catch (error) {
+    console.error("Export user data error:", error.message);
+    return res.status(500).json({ error: "Failed to export account data" });
+  }
+};
+
+exports.deleteAccount = async (req, res) => {
+  try {
+    const password = req.body?.password;
+    if (!password || typeof password !== "string") {
+      return res.status(400).json({ message: "Current password is required" });
+    }
+
+    const user = await User.findById(req.userId).select("+password");
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      return res.status(401).json({ message: "Incorrect password" });
+    }
+
+    await Promise.all([
+      Diary.deleteMany({ userId: req.userId }),
+      Aura.deleteMany({ userId: req.userId }),
+      Session.deleteMany({ userId: req.userId }),
+      Review.deleteMany({ user: req.userId }),
+      Accuracy.deleteMany({ userId: req.userId }),
+      TurnEval.deleteMany({ userId: req.userId }),
+    ]);
+
+    await User.deleteOne({ _id: req.userId });
+
+    return res.status(200).json({
+      message: "Your account and all associated data have been permanently deleted.",
+    });
+  } catch (error) {
+    console.error("Delete account error:", error.message);
+    return res.status(500).json({ error: "Failed to delete account" });
   }
 };

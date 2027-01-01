@@ -646,3 +646,58 @@
     display: none;
   }
 }
+
+.page-settings-button {
+  position: absolute;
+  top: 18px;
+  right: 72px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  z-index: 15;
+  transition: all 0.2s ease;
+  font-size: 0.85rem;
+  font-weight: 500;
+  font-family: inherit;
+}
+
+.dark-mode .page-settings-button {
+  color: var(--dark-text);
+  border-color: rgba(255, 255, 255, 0.15);
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.dark-mode .page-settings-button:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.light-mode .page-settings-button {
+  color: var(--light-text);
+  border-color: rgba(0, 0, 0, 0.15);
+  background-color: rgba(0, 0, 0, 0.03);
+}
+
+.light-mode .page-settings-button:hover {
+  background-color: rgba(0, 0, 0, 0.08);
+  border-color: rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 768px) {
+  .page-settings-button {
+    top: 20px;
+    right: 68px;
+    height: 40px;
+    padding: 0 10px;
+  }
+  .page-settings-button .back-btn-text {
+    display: none;
+  }
+}

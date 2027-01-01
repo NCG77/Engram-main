@@ -354,6 +354,9 @@ const NewPage = () => {
         </Link>
 
         <div className="new-page-nav-right">
+          <Link to="/settings" className="nav-secondary-btn">
+            Settings
+          </Link>
           {userName && (
             <div className="user-pill">
               <span className="user-dot"></span>
