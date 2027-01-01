@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import "./LandingPage.css";
 import heroHands from "./assets/Logo.jpg";
 import diary from "./assets/Diary.jpg";
@@ -18,6 +19,7 @@ import OCEAN from "./assets/OCEAN.jpg";
  */
 export default function LandingPage() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const [activeQuestion, setActiveQuestion] = useState(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const sectionOneRef = useRef(null);
@@ -88,7 +90,7 @@ export default function LandingPage() {
         <div
           className="logo"
           onClick={() => {
-            if (localStorage.getItem("token")) {
+            if (isAuthenticated) {
               navigate("/new_page");
             } else {
               window.scrollTo({ top: 0, behavior: "smooth" });
@@ -289,7 +291,7 @@ export default function LandingPage() {
             <div
               className="footer-brand"
               onClick={() => {
-                if (localStorage.getItem("token")) {
+                if (isAuthenticated) {
                   navigate("/new_page");
                 } else {
                   window.scrollTo({ top: 0, behavior: "smooth" });

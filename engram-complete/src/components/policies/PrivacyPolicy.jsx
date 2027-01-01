@@ -1,9 +1,11 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import './Policies.css';
 
 const PrivacyPolicy = () => {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -14,7 +16,7 @@ const PrivacyPolicy = () => {
   }, []);
 
   const handleBack = () => {
-    if (localStorage.getItem('token')) {
+    if (isAuthenticated) {
       navigate('/new_page');
     } else {
       navigate('/');
@@ -49,7 +51,7 @@ const PrivacyPolicy = () => {
           >
             <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
-          {localStorage.getItem('token') ? 'Back to Workspace' : 'Back to Home'}
+          {isAuthenticated ? 'Back to Workspace' : 'Back to Home'}
         </button>
       </header>
 
@@ -241,7 +243,7 @@ const PrivacyPolicy = () => {
               className="policy-footer-btn"
               onClick={handleBack}
             >
-              Back to {localStorage.getItem('token') ? 'Workspace' : 'Home'}
+              Back to {isAuthenticated ? 'Workspace' : 'Home'}
             </button>
           </div>
         </div>
