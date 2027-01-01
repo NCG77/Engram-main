@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { getDiaryEntries, createDiaryEntry } from "../../api/index";
+import { getDiaryEntries, createDiaryEntry, updateAura } from "../../api/index";
 
 const Moon = ({ size = 18 }) => (
   <svg
@@ -300,24 +300,14 @@ const DiaryApp = () => {
 
   const handleSaveEntry = async ({ title, content }) => {
     try {
-      const token = localStorage.getItem("token");
       const data = await createDiaryEntry({ title, content });
       setEntries([data.diaryEntry, ...entries]);
       setSelectedEntry(null);
       if (isMobileView) {
         setIsSidebarVisible(false);
       }
-      const auraRes = await fetch(
-        `${import.meta.env.VITE_REACT_APP_BACKEND_BASEURL}/api/aura/update`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-      const auraData = await auraRes.json();
-      console.log("Updated aura/personality:", auraData.personality);
+      const { data: auraData } = await updateAura();
+      console.log("Updated aura/personality:", auraData?.personality);
     } catch (err) {
       console.error("Failed to create entry or update aura", err);
       alert("Something went wrong. Please try again.");
