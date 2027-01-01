@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./styles.css";
 
@@ -38,7 +38,9 @@ const ForgotPassword = () => {
         setMessageType("error");
         return;
       }
-      setMessage(data.message || "If an account exists, you can reset the password.");
+      setMessage(
+        data.message || "If an account exists, you can reset the password.",
+      );
       setMessageType("success");
       if (data.resetUrl) {
         setResetUrl(data.resetUrl);
@@ -57,10 +59,13 @@ const ForgotPassword = () => {
       <div className="auth-container auth-simple">
         <div className="panel auth-form-pane">
           <form onSubmit={handleSubmit}>
-            {message && <div className={`message-box ${messageType}`}>{message}</div>}
+            {message && (
+              <div className={`message-box ${messageType}`}>{message}</div>
+            )}
             <h1 className="auth-title">Forgot password</h1>
             <p className="auth-copy">
-              Enter the email on your Engram account. We will open a one-hour reset link.
+              Enter the email on your Engram account. We will open a one-hour
+              reset link.
             </p>
             <div className="input-group">
               <input
@@ -76,7 +81,9 @@ const ForgotPassword = () => {
               disabled={isSubmitting}
               aria-busy={isSubmitting}
             >
-              {isSubmitting && <span className="btn-spinner" aria-hidden="true" />}
+              {isSubmitting && (
+                <span className="btn-spinner" aria-hidden="true" />
+              )}
               {isSubmitting ? "Sending..." : "Send reset link"}
             </button>
             {resetUrl && (
@@ -109,7 +116,10 @@ const ForgotPassword = () => {
             <div className="overlay-panel overlay-right">
               <h1 className="overlay-title">Welcome back</h1>
               <p>If you remember your password, sign in and keep going.</p>
-              <button className="auth-btn ghost" onClick={() => navigate("/auth")}>
+              <button
+                className="auth-btn ghost"
+                onClick={() => navigate("/auth")}
+              >
                 Sign In
               </button>
             </div>

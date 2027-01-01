@@ -106,10 +106,7 @@ function compositeAccuracy({
     return { overallScore: 0, usedWeights: {}, missing: Object.keys(WEIGHTS) };
   }
 
-  const weightTotal = signals.reduce(
-    (sum, [key]) => sum + WEIGHTS[key],
-    0,
-  );
+  const weightTotal = signals.reduce((sum, [key]) => sum + WEIGHTS[key], 0);
   const overallScore = signals.reduce(
     (sum, [key, value]) => sum + (WEIGHTS[key] / weightTotal) * value,
     0,

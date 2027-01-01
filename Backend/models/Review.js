@@ -4,7 +4,12 @@ const { Schema } = mongoose;
 const ratingField = { type: Number, min: 0, max: 10 };
 
 const ReviewSchema = new Schema({
-  user: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+  user: {
+    type: Schema.Types.ObjectId,
+    ref: "User",
+    required: true,
+    index: true,
+  },
   sessionId: { type: Schema.Types.ObjectId, ref: "Session" },
   // 0-10 = how well the twin matched THIS trait of the user, not trait intensity.
   ratings: {

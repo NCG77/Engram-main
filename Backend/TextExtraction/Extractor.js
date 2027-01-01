@@ -25,7 +25,10 @@ function mergePersonality(prev, neu) {
   const merged = { ...prev };
   for (const key of PERSONALITY_KEYS) {
     const nextDescription = neu[key]?.Description;
-    if (typeof nextDescription === "string" && nextDescription.trim().length > 5) {
+    if (
+      typeof nextDescription === "string" &&
+      nextDescription.trim().length > 5
+    ) {
       merged[key] = { Description: nextDescription.trim() };
     }
   }

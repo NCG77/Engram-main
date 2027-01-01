@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./ChatInterface.css";
 
@@ -64,12 +64,20 @@ function AccuracyBreakdown({ accuracy }) {
         <>
           {QUALITY_METRICS.map((metric) => {
             const score = Number(breakdown[metric.key]);
-            const width = Number.isNaN(score) ? 0 : Math.max(0, Math.min(100, score));
+            const width = Number.isNaN(score)
+              ? 0
+              : Math.max(0, Math.min(100, score));
             return (
-              <div key={metric.key} className="quality-metric" title={metric.hint}>
+              <div
+                key={metric.key}
+                className="quality-metric"
+                title={metric.hint}
+              >
                 <div className="quality-metric-head">
                   <span>{metric.label}</span>
-                  <span className={qualityTone(score)}>{formatScore(score)}</span>
+                  <span className={qualityTone(score)}>
+                    {formatScore(score)}
+                  </span>
                 </div>
                 <div className="quality-bar-track">
                   <div
@@ -127,7 +135,9 @@ const ChatInterface = () => {
       if (typeof import.meta !== "undefined" && import.meta.env) {
         url = import.meta.env.VITE_REACT_APP_BACKEND_BASEURL;
       }
-    } catch (e) {}
+    } catch {
+      url = undefined;
+    }
     return url || "http://localhost:5000";
   };
   const baseUrl = getBaseUrl();
@@ -284,7 +294,10 @@ const ChatInterface = () => {
       }
 
       const chatData = await chatResponse.json();
-      if (chatData.accuracy && typeof chatData.accuracy.overallScore === "number") {
+      if (
+        chatData.accuracy &&
+        typeof chatData.accuracy.overallScore === "number"
+      ) {
         setAccuracy(chatData.accuracy);
       }
       const botMessage = {

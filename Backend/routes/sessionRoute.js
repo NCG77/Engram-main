@@ -54,7 +54,9 @@ router.post("/", authMiddleware, async (req, res) => {
 router.put("/:id", authMiddleware, async (req, res) => {
   try {
     if (!isValidObjectId(req.params.id)) {
-      return res.status(404).json({ error: "Session not found or unauthorized." });
+      return res
+        .status(404)
+        .json({ error: "Session not found or unauthorized." });
     }
 
     const { messages, tokens, title } = req.body;
@@ -96,7 +98,9 @@ router.put("/:id", authMiddleware, async (req, res) => {
 router.delete("/:id", authMiddleware, async (req, res) => {
   try {
     if (!isValidObjectId(req.params.id)) {
-      return res.status(404).json({ error: "Session not found or unauthorized." });
+      return res
+        .status(404)
+        .json({ error: "Session not found or unauthorized." });
     }
 
     const deletedSession = await Session.findOneAndDelete({
@@ -104,7 +108,9 @@ router.delete("/:id", authMiddleware, async (req, res) => {
       userId: req.userId,
     });
     if (!deletedSession) {
-      return res.status(404).json({ error: "Session not found or unauthorized." });
+      return res
+        .status(404)
+        .json({ error: "Session not found or unauthorized." });
     }
     res.json({ message: "Session deleted successfully!" });
   } catch (err) {

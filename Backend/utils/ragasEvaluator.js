@@ -44,7 +44,6 @@ function callAiApi(messages, apiKey) {
   });
 }
 
-
 async function evaluateFaithfulness(question, context, answer, apiKey) {
   const prompt = `
     You are an impartial judge evaluating a Retrieval-Augmented Generation (RAG) system.
@@ -77,7 +76,6 @@ async function evaluateFaithfulness(question, context, answer, apiKey) {
   }
 }
 
-
 async function evaluateAnswerRelevancy(question, answer, apiKey) {
   const prompt = `
     You are an impartial judge. Your task is to evaluate the relevancy of the generated answer to the original question.
@@ -109,5 +107,5 @@ async function evaluateAnswerRelevancy(question, answer, apiKey) {
 
 module.exports = {
   evaluateFaithfulness,
-  evaluateAnswerRelevancy
+  evaluateAnswerRelevancy,
 };

@@ -1,8 +1,9 @@
 const https = require("https");
 
 function rewriteQuery(userQuery, currentDate, apiKey) {
-  return new Promise((resolve, reject) => {
-    if (!apiKey) return resolve({ search_query: userQuery, metadata_filter: null });
+  return new Promise((resolve) => {
+    if (!apiKey)
+      return resolve({ search_query: userQuery, metadata_filter: null });
 
     const prompt = `You are an AI query router for a diary database. The current date and time is ${currentDate}.
 A user asked: "${userQuery}"
@@ -54,7 +55,9 @@ Format:
       });
     });
 
-    req.on("error", () => resolve({ search_query: userQuery, metadata_filter: null }));
+    req.on("error", () =>
+      resolve({ search_query: userQuery, metadata_filter: null }),
+    );
     req.write(JSON.stringify(requestData));
     req.end();
   });
