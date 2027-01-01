@@ -20,7 +20,7 @@ Engram is a personalized AI-powered companion and journaling application that bu
 - **Frontend**: React 18, Vite 5, React Router DOM v6, Tailwind CSS, Styled Components, component-scoped CSS
 - **Typography**: `Dune_Rise.ttf` (`CoolFont`, preloaded from `/fonts/Dune_Rise.ttf`), Google Fonts (`Lora`, `Plus Jakarta Sans`, `Inter`)
 - **Backend**: Node.js, Express, JWT (`jsonwebtoken`), MongoDB / Mongoose, Express Rate Limit
-- **AI & Vector Memory**: Groq API (model configurable via `GROQ_MODEL`, default `openai/gpt-oss-20b`), Pinecone (optional vector memory)
+- **AI**: Groq API (model configurable via `GROQ_MODEL`, default `openai/gpt-oss-20b`)
 - **Storage**: `localStorage` (`token`, `userName`) on client; MongoDB for users, diary entries, sessions, aura profiles, and evaluations
 - **Dev Tooling**: `concurrently`, `nodemon`, `eslint`
 
@@ -60,7 +60,6 @@ API=your_groq_api_key_here          # or GROQ_API_KEY
 PORT=5000
 
 # Optional
-PINECONE_API_KEY=your_pinecone_api_key_here
 FRONTEND_URL=http://localhost:5173
 GROQ_MODEL=openai/gpt-oss-20b
 ```
